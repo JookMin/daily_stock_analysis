@@ -64,12 +64,12 @@ def test_decision_signal_topic_references_live_api_schema_and_docs() -> None:
     assert "trigger_source=web:decision_profile_reassess" in topic
     assert "scoring_breakdown" in topic
     assert "persist_status=created" in topic
-    assert "`existing` item 原样保留" in topic
-    assert "active relaxed dimension-fill 只补齐缺失的 horizon/market phase" in topic
+    assert "`existing` item은 최초의 source fields와 metadata를 그대로 유지" in topic
+    assert "active relaxed dimension-fill은 누락된 horizon/market phase만 보완" in topic
     assert "HTTP 422" in topic
     assert "profile_calibration.minimum_completed_sample_size" in topic
     assert "completed >= 30" in topic
-    assert "样本不足，仅供观察。" in topic
+    assert "샘플이 부족하여 참고용으로만 제공됩니다." in topic
     assert "max_adverse_excursion_pct" in topic
     assert "decision-signals.md" in full_guide
     assert "decision-signals.md" in full_guide_en
@@ -79,15 +79,15 @@ def test_decision_signal_topic_references_live_api_schema_and_docs() -> None:
     assert "decision-signals.md" in notifications
     assert "(source_report_id, source_type, market, stock_code, decision_profile" in full_guide
     assert "(source_report_id, source_type, market, stock_code, decision_profile" in full_guide_en
-    assert "顶层显式 `null`、空值或非法值会被拒绝" in full_guide
+    assert "최상위에 명시적 `null`, 빈 값 또는 유효하지 않은 값을 넣으면 거부됩니다" in full_guide
     assert "top-level explicit `null`, empty value, or invalid value is rejected" in full_guide_en
-    assert "metadata 省略或显式 `null` 均按无 metadata 处理" in full_guide
+    assert "metadata를 생략하거나 명시적 `null`이면 metadata가 없는 것으로 처리" in full_guide
     assert "Omitted or explicit `null` metadata is treated as absent" in full_guide_en
-    assert "显式 `null` 时清空为 SQL `NULL`" in full_guide
+    assert "명시적 `null`이면 SQL `NULL`로 비우며" in full_guide
     assert "explicit `null` clears it to SQL `NULL`" in full_guide_en
-    assert "正式字段为 legacy `NULL` 时会移除请求 object 中的 profile key" in full_guide
+    assert "정식 필드가 legacy `NULL`이면 요청 object의 profile key를 제거" in full_guide
     assert "for a legacy formal `NULL`, the profile key is removed" in full_guide_en
-    assert "API 响应 schema 不变" not in full_guide
+    assert "API 응답 schema는 변경되지 않" not in full_guide
     assert "The API response schema is unchanged" not in full_guide_en
     assert "profile_calibration" in full_guide
     assert "profile_calibration" in full_guide_en

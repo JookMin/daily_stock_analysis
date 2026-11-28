@@ -77,6 +77,31 @@ const TEXT: Record<UiLanguage, {
       failed: 'Failed',
     },
   },
+  ko: {
+    title: '트리거 기록',
+    subtitle: '평가 기록',
+    loading: '트리거 기록을 불러오는 중',
+    emptyTitle: '트리거 기록 없음',
+    emptyDescription: '백그라운드 평가는 triggered, skipped, degraded, failed 상태를 기록하며, 정상적으로 트리거되지 않은 검사는 기록에 남기지 않습니다.',
+    qualityPrefix: '품질: ',
+    limitationSeparator: '; ',
+    headers: {
+      status: '상태',
+      phaseQuality: '구간 / 품질',
+      target: '대상',
+      observed: '관측값',
+      threshold: '임계값',
+      dataSource: '데이터 소스',
+      dataTime: '데이터 시간',
+      reason: '원인',
+    },
+    statusLabels: {
+      triggered: '트리거됨',
+      skipped: '건너뜀',
+      degraded: '기능 축소',
+      failed: '실패',
+    },
+  },
 };
 
 function statusVariant(status: string): 'success' | 'warning' | 'danger' | 'default' {
@@ -103,7 +128,7 @@ function renderPhaseQuality(trigger: AlertTriggerItem, language: UiLanguage): Re
     <div className="space-y-1">
       {phase ? (
         <Badge variant="default">
-          {phase.replace(/^市场阶段[:：]\s*/, '').replace(/^Market phase:\s*/i, '')}
+          {phase.replace(/^市场阶段[:：]\s*/, '').replace(/^Market phase:\s*/i, '').replace(/^시장 단계:\s*/, '')}
         </Badge>
       ) : null}
       {quality ? <div className="text-xs text-secondary-text">{text.qualityPrefix}{quality}</div> : null}

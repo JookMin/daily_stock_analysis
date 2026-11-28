@@ -1,6 +1,7 @@
 import apiClient from './index';
 import { toCamelCase } from './utils';
 import { resolveActiveUiLanguage } from '../utils/format';
+import { pickText } from '../i18n/pickText';
 import type {
   AnalysisRequest,
   AnalysisResult,
@@ -120,11 +121,11 @@ export const analysisApi = {
         ? String((detail as { message?: unknown }).message || '')
         : String(response.data?.message || '');
       throw new Error(
-        message || (
-          resolveActiveUiLanguage() === 'en'
-            ? 'Market review is already running; please try again later'
-            : '大盘复盘正在执行中，请稍后再试'
-        ),
+        message || pickText(resolveActiveUiLanguage(), {
+          zh: '大盘复盘正在执行中，请稍后再试',
+          en: 'Market review is already running; please try again later',
+          ko: '시장 리뷰가 이미 실행 중입니다. 잠시 후 다시 시도하세요',
+        }),
       );
     }
 
@@ -203,9 +204,11 @@ export class DuplicateTaskError extends Error {
   existingTaskId: string;
 
   constructor(stockCode: string, existingTaskId: string, message?: string) {
-    const fallbackMessage = resolveActiveUiLanguage() === 'en'
-      ? `Stock ${stockCode} is already being analyzed`
-      : `股票 ${stockCode} 正在分析中`;
+    const fallbackMessage = pickText(resolveActiveUiLanguage(), {
+      zh: `股票 ${stockCode} 正在分析中`,
+      en: `Stock ${stockCode} is already being analyzed`,
+      ko: `종목 ${stockCode}은(는) 이미 분석 중입니다`,
+    });
     super(message || fallbackMessage);
     this.name = 'DuplicateTaskError';
     this.stockCode = stockCode;

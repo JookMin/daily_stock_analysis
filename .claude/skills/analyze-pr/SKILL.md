@@ -1,26 +1,26 @@
 ---
 name: analyze-pr
-description: 审查 daily_stock_analysis 仓库的 GitHub PR，基于完整 diff 输出前因后果、函数级改动、改前改后行为、14 维影响面清单（环境变量/配置/API/Web/桌面/报告/通知等）、描述与实现差异、问题清单与合入判定。用户给出 PR 号或链接并要求分析、审查、评估能否合入时使用。
+description: daily_stock_analysis 저장소의 GitHub PR을 리뷰하여, 전체 diff를 바탕으로 배경과 결과, 함수 단위 변경, 변경 전후 동작, 14개 차원 영향 범위 체크리스트(환경 변수/설정/API/Web/데스크톱/리포트/알림 등), 설명과 구현의 차이, 문제 목록과 병합 판정을 출력합니다. 사용자가 PR 번호나 링크를 제공하며 분석, 리뷰, 병합 가능 여부 평가를 요청할 때 사용합니다.
 ---
 
 # Analyze PR
 
-规则真源：仓库根目录 [`AGENTS.md`](../../../AGENTS.md)（基线同步与阻断标准见 §7，此处不重复原文）。
+규칙 원본: 저장소 루트 디렉터리 [`AGENTS.md`](../../../AGENTS.md)(기준선 동기화와 차단 기준은 §7 참고, 여기서는 원문을 반복하지 않음).
 
-- 原则：**检查从严、输出从简**。内部必须逐文件、全维度核查，对外只呈现高信息密度事实，不刷空表和套话。
-- 输出语言：简洁中文；**默认直接在对话中输出**，仅当用户明确要求存档时写入 `.reviews/prs/pr-<number>.md`。
+- 원칙: **검사는 엄격하게, 출력은 간결하게**. 내부적으로는 반드시 파일별·전 차원 검증을 하되, 외부에는 정보 밀도가 높은 사실만 제시하며 빈 표와 상투적 표현을 채워 넣지 않습니다.
+- 출력 언어: 간결한 한국어. **기본적으로 대화에 직접 출력**하며, 사용자가 명시적으로 보관을 요청한 경우에만 `.reviews/prs/pr-<number>.md`에 기록합니다.
 
-## 硬约束
+## 강제 제약
 
-1. **必须读完所有改动文件**：内部逐文件核对（已读文件数 == `changedFiles`）前，不得给出合入结论。
-2. **每条结论必须带证据**：标注 `path:line`、diff 片段、命令输出或 CI 链接；无证据写“未核实”并说明缺什么。
-3. **14 维影响面必须全部核查**：输出时只展开**命中**的维度，未命中项合并为一行说明依据（不得跳过检查）。
-4. **禁止空泛套话**：不得出现无具体触发条件与对象的「风险较低」「影响可控」「建议充分测试」「注意兼容性」「可能会影响」，以及在无不可逆变更时写「回滚：revert 本 PR」。
-5. **不污染工作树**：不执行 `gh pr checkout`、不切换当前分支、不在仓库内建 worktree；需看完整上下文用 `git fetch origin pull/<n>/head:refs/remotes/pr/<n>` + `git show`。
+1. **모든 변경 파일을 반드시 다 읽어야 함**: 내부 파일별 확인(읽은 파일 수 == `changedFiles`) 전에는 병합 결론을 내려서는 안 됩니다.
+2. **모든 결론에는 증거가 있어야 함**: `path:line`, diff 조각, 명령 출력 또는 CI 링크를 표기합니다. 증거가 없으면 “미확인”으로 적고 무엇이 부족한지 설명합니다.
+3. **14개 차원 영향 범위를 모두 검증해야 함**: 출력 시에는 **해당하는** 차원만 펼치고, 해당하지 않는 항목은 한 줄로 합쳐 근거를 설명합니다(검사를 건너뛰어서는 안 됨).
+4. **공허한 상투적 표현 금지**: 구체적인 트리거 조건과 대상 없이 「위험이 낮음」「영향은 통제 가능」「충분한 테스트 권장」「호환성 주의」「영향을 줄 수 있음」 같은 표현을 쓰거나, 되돌릴 수 없는 변경이 없는데 「롤백: 본 PR revert」라고 적어서는 안 됩니다.
+5. **작업 트리를 오염시키지 않음**: `gh pr checkout`을 실행하지 않고, 현재 브랜치를 전환하지 않으며, 저장소 내부에 worktree를 만들지 않습니다. 전체 맥락을 봐야 하면 `git fetch origin pull/<n>/head:refs/remotes/pr/<n>` + `git show`를 사용합니다.
 
-## 内部检查步骤（必须全部执行，不直接照搬成冗长输出）
+## 내부 검사 단계(모두 실행해야 하며, 장황한 출력으로 그대로 옮기지 않음)
 
-1. **采集事实**：按 `AGENTS.md` §7 同步基线后拉取 PR 元数据、完整 diff、普通评论、行内 review 线程、CI 状态及关联 Issue：
+1. **사실 수집**: `AGENTS.md` §7에 따라 기준선을 동기화한 후 PR 메타데이터, 전체 diff, 일반 코멘트, 인라인 review 스레드, CI 상태 및 연관 Issue를 가져옵니다:
    ```bash
    gh pr view <n> --repo ZhuLinsen/daily_stock_analysis --json number,title,body,author,baseRefName,headRefName,headRefOid,mergeable,isDraft,additions,deletions,changedFiles,closingIssuesReferences,commits
    gh pr diff <n> --repo ZhuLinsen/daily_stock_analysis --name-only
@@ -29,71 +29,71 @@ description: 审查 daily_stock_analysis 仓库的 GitHub PR，基于完整 diff
    gh api repos/ZhuLinsen/daily_stock_analysis/pulls/<n>/comments --paginate
    gh pr checks <n> --repo ZhuLinsen/daily_stock_analysis
    ```
-   - diff 超长时按文件分页拉取：`gh api repos/ZhuLinsen/daily_stock_analysis/pulls/<n>/files --paginate`。
-   - 有失败 CI 时先看 `gh run view <run_id> --log-failed`，并核对 CI 对应 SHA 是否等于当前 `headRefOid`。
-2. **文件覆盖核对**：确认已读完 `changedFiles` 中的每一个文件（lockfile/快照等生成文件可标“生成文件”），区分**新增文件**与**修改的既有运行时文件**。
-3. **14 维影响面检索**（按路径与关键字逐项判定）：
-   - `环境变量 / 配置`：`src/config.py`、`config_registry.py`、`config_manager.py`、`.env.example`、`docker-compose*.yml`、`00-daily-analysis.yml` env 段，或新增 `os.getenv`/`os.environ`
-   - `Web 设置页`：`settingsHelp.ts`、`components/settings/**`、`systemConfigI18n.ts`
-   - `Web UI`：`apps/dsa-web/src/{pages,components}/**`（非测试）
-   - `API / Schema`：`api/**`、`src/schemas/**` 及前端 `src/api/**`、`src/types/**` 消费方
-   - `Desktop`：`apps/dsa-desktop/**`、`scripts/build-*`、`scripts/run-desktop.ps1`
-   - `报告结构 / 渲染`：`src/reports/**`、报告模板、Markdown/图表渲染组件
-   - `通知`：`src/notification*.py`、`src/notification_sender/**`、`bot/**`
-   - `Prompt / LLM`：`src/llm/**`、`src/agent/**`、prompt 常量、`EXTRACT_PROMPT`
-   - `数据源 / fallback`：`data_provider/**`
-   - `存储 / 持久化`：`src/storage.py`、`src/repositories/**`、ORM 模型、迁移脚本、本地缓存格式
-   - `CLI / 调度`：`main.py` 参数、`--schedule`
-   - `依赖`：`requirements*.txt`、`apps/*/package.json`
-   - `CI / Docker / 发布`：`.github/**`、`docker/**`、`scripts/**`
-   - `文档`：`docs/**`、`README.md`、中英对照文档
-4. **因果链与同语义排查**：核实问题现象 → 触发条件 → 根因（`path:line`）；对被改函数/配置键/字段做 `git grep`，查清 CLI / API / Bot / Web / Desktop / Scheduler 中未覆盖的同类入口。
-5. **必要性与减法评估（产品取舍建议，非硬阻断）+ 声明 vs 事实 & 测试质量**：
-   - 对照 `AGENTS.md` §0 评估改动是否聚焦核心痛点，还是在叠加低频开关、平行入口或重复模板；若存在明显冗余，在建议项中提示维护者可瘦身或关闭，但**不单凭主观范围直接判为合入阻断**，以免误伤正常的 Bug 修复与低耦合实用改进。
-   - 对照 PR 描述与实际 diff（标出声明未兑现 / 未声明改动）；检查测试是否打到真实风险层（而非把被改模块 mock 掉）以及是否覆盖行内 review 提出的反例。
+   - diff가 너무 길면 파일별로 페이지를 나눠 가져옵니다: `gh api repos/ZhuLinsen/daily_stock_analysis/pulls/<n>/files --paginate`.
+   - 실패한 CI가 있으면 먼저 `gh run view <run_id> --log-failed`를 보고, CI에 해당하는 SHA가 현재 `headRefOid`와 같은지 확인합니다.
+2. **파일 커버리지 확인**: `changedFiles`의 모든 파일을 다 읽었는지 확인하고(lockfile/스냅샷 등 생성 파일은 “생성 파일”로 표기 가능), **신규 파일**과 **수정된 기존 런타임 파일**을 구분합니다.
+3. **14개 차원 영향 범위 검색**(경로와 키워드로 항목별 판정):
+   - `환경 변수 / 설정`: `src/config.py`, `config_registry.py`, `config_manager.py`, `.env.example`, `docker-compose*.yml`, `00-daily-analysis.yml` env 섹션, 또는 새로 추가된 `os.getenv`/`os.environ`
+   - `Web 설정 페이지`: `settingsHelp.ts`, `components/settings/**`, `systemConfigI18n.ts`
+   - `Web UI`: `apps/dsa-web/src/{pages,components}/**`(테스트 제외)
+   - `API / Schema`: `api/**`, `src/schemas/**` 및 프론트엔드 `src/api/**`, `src/types/**` 소비자
+   - `Desktop`: `apps/dsa-desktop/**`, `scripts/build-*`, `scripts/run-desktop.ps1`
+   - `리포트 구조 / 렌더링`: `src/reports/**`, 리포트 템플릿, Markdown/차트 렌더링 컴포넌트
+   - `알림`: `src/notification*.py`, `src/notification_sender/**`, `bot/**`
+   - `Prompt / LLM`: `src/llm/**`, `src/agent/**`, prompt 상수, `EXTRACT_PROMPT`
+   - `데이터 소스 / fallback`: `data_provider/**`
+   - `저장소 / 영속화`: `src/storage.py`, `src/repositories/**`, ORM 모델, 마이그레이션 스크립트, 로컬 캐시 형식
+   - `CLI / 스케줄링`: `main.py` 인자, `--schedule`
+   - `의존성`: `requirements*.txt`, `apps/*/package.json`
+   - `CI / Docker / 릴리스`: `.github/**`, `docker/**`, `scripts/**`
+   - `문서`: `docs/**`, `README.md`, 중국어/영어 대조 문서
+4. **인과 사슬과 동일 의미 조사**: 문제 현상 → 트리거 조건 → 근본 원인(`path:line`)을 검증합니다. 변경된 함수/설정 키/필드에 대해 `git grep`을 수행하여 CLI / API / Bot / Web / Desktop / Scheduler 중 커버되지 않은 동종 진입점을 찾아냅니다.
+5. **필요성 및 빼기 평가(제품 취사선택 제안, 강제 차단 아님) + 주장 vs 사실 & 테스트 품질**:
+   - `AGENTS.md` §0에 비추어 변경이 핵심 문제점에 집중하는지, 아니면 사용 빈도가 낮은 스위치, 병렬 진입점, 중복 템플릿을 덧붙이는지 평가합니다. 명백한 중복이 있으면 제안 항목에서 메인테이너에게 축소하거나 닫을 수 있음을 알리되, 정상적인 버그 수정과 결합도 낮은 실용적 개선을 잘못 막지 않도록 **주관적인 범위 판단만으로 병합 차단으로 판정하지 않습니다**.
+   - PR 설명과 실제 diff를 대조합니다(주장했지만 이행되지 않은 부분 / 설명되지 않은 변경 표시). 테스트가 실제 위험 계층을 겨냥하는지(변경된 모듈을 mock 처리하지 않았는지), 인라인 review에서 제기된 반례를 커버하는지 확인합니다.
 
-## 输出格式（固定 5 段，紧凑清晰）
+## 출력 형식(고정 5단, 간결하고 명확하게)
 
 ```markdown
 # PR #<number> <title>
 
-## 1. 结论
-- **判定**：`可合入` / `需修改后合入` / `不建议合入` —— <一句话核心理由>
-- **基线与 CI**：`<base>@<sha7>` ← `<head>@<sha7>`（已读 N/N 文件）| 冲突：无/有 | CI：全绿/失败（附链接，核对 SHA 一致）| 本地同步：<HEAD 说明>
+## 1. 결론
+- **판정**: `병합 가능` / `수정 후 병합` / `병합 비권장` —— <핵심 이유 한 문장>
+- **기준선과 CI**: `<base>@<sha7>` ← `<head>@<sha7>`(읽은 파일 N/N) | 충돌: 없음/있음 | CI: 전부 통과/실패(링크 첨부, SHA 일치 확인) | 로컬 동기화: <HEAD 설명>
 
-## 2. 前因、改了什么 & 改前改后
-- **前因（解决什么问题）**：<关联 Issue / 现象 / 触发条件 / 根因 `path:line`>
-- **新增文件**：<概要>
-- **修改的既有运行时文件**：<函数/字段/配置键级，带 `path:line`>
-- **改前 vs 改后**：
-| 场景 / 输入 | 改前行为 | 改后行为 | 谁会感知 |
+## 2. 배경, 무엇을 바꿨는가 & 변경 전후
+- **배경(어떤 문제를 해결하는가)**: <연관 Issue / 현상 / 트리거 조건 / 근본 원인 `path:line`>
+- **신규 파일**: <개요>
+- **수정된 기존 런타임 파일**: <함수/필드/설정 키 단위, `path:line` 포함>
+- **변경 전 vs 변경 후**:
+| 시나리오 / 입력 | 변경 전 동작 | 변경 후 동작 | 누가 체감하는가 |
 |---|---|---|---|
 
-## 3. 影响面（14 维核查，仅展开命中项）
-- **命中维度**：逐项写出具体内容与证据；若命中以下三类须附对应明细：
-  - **配置 / 环境变量**：键名 | 增/改/删 | 默认值 | 不配置时行为 | `.env.example` / docs / Web 设置页 / Actions 是否同步
-  - **API / Schema / CLI**：接口或参数变化 | Web / Desktop 消费方是否同步
-  - **UI / 报告 / 通知可视变化**：受影响页面或渠道 | 截图或替代可视证据状态（已核对当前 Head 画面 / 仅有链接未看 / 缺失）
-- **未命中维度**：其余 N 维均未命中（依据：<diff 路径范围与关键字检索为空>）。
+## 3. 영향 범위(14개 차원 검증, 해당 항목만 펼침)
+- **해당 차원**: 항목별로 구체적인 내용과 증거를 적습니다. 다음 세 유형에 해당하면 대응하는 세부 내역을 첨부해야 합니다:
+  - **설정 / 환경 변수**: 키 이름 | 추가/변경/삭제 | 기본값 | 미설정 시 동작 | `.env.example` / docs / Web 설정 페이지 / Actions 동기화 여부
+  - **API / Schema / CLI**: 인터페이스 또는 인자 변화 | Web / Desktop 소비자 동기화 여부
+  - **UI / 리포트 / 알림의 시각적 변화**: 영향을 받는 페이지 또는 채널 | 스크린샷 또는 대체 시각 증거 상태(현재 Head 화면 확인 완료 / 링크만 있고 미확인 / 누락)
+- **해당 없는 차원**: 나머지 N개 차원은 모두 해당 없음(근거: <diff 경로 범위와 키워드 검색 결과 없음>).
 
-## 4. 问题清单、描述差异 & 验证证据
-- **阻断项 / 建议项**：`[阻断|建议] path:line` — 触发条件 → 后果 → 修改建议（无则写“无”）
-- **未覆盖同语义入口 / 描述与 diff 差异**：<无，或逐条列出>
-- **验证证据**：CI 结果、测试是否覆盖真实风险层、本地补验（如有）
+## 4. 문제 목록, 설명 차이 & 검증 증거
+- **차단 항목 / 제안 항목**: `[차단|제안] path:line` — 트리거 조건 → 결과 → 수정 제안(없으면 “없음”으로 기재)
+- **커버되지 않은 동일 의미 진입점 / 설명과 diff 차이**: <없음, 또는 항목별로 나열>
+- **검증 증거**: CI 결과, 테스트가 실제 위험 계층을 커버하는지 여부, 로컬 추가 검증(있는 경우)
 
-## 5. 不可逆变更
-- 仅当存在数据库/持久化格式变更、运行时配置自动改写/迁移、外部状态写入（自选/账本/通知）、或发布策略变化时展开旧数据/配置处理与恢复路径；否则只写：`无`。
+## 5. 되돌릴 수 없는 변경
+- 데이터베이스/영속화 형식 변경, 런타임 설정 자동 재작성/마이그레이션, 외부 상태 기록(관심 종목/장부/알림), 또는 릴리스 정책 변화가 있는 경우에만 기존 데이터/설정 처리와 복구 경로를 펼쳐 설명합니다. 그렇지 않으면 `없음`만 적습니다.
 ```
 
-> **评审评论草稿**：默认不输出，仅在用户要求“给评论草稿”时附在末尾。
+> **리뷰 코멘트 초안**: 기본적으로 출력하지 않으며, 사용자가 “코멘트 초안을 달라”고 요청한 경우에만 끝에 첨부합니다.
 
-## 输出前自检
+## 출력 전 자체 점검
 
-- [ ] 已读文件数 == `changedFiles`
-- [ ] 14 维影响面均已核查（命中项有明细，未命中项有依据）
-- [ ] 每条问题有 `path:line` 与触发条件，全文无禁用套话
-- [ ] 已核对 CI 对应 SHA == `headRefOid`
+- [ ] 읽은 파일 수 == `changedFiles`
+- [ ] 14개 차원 영향 범위를 모두 검증함(해당 항목은 세부 내역 있음, 해당 없는 항목은 근거 있음)
+- [ ] 모든 문제에 `path:line`과 트리거 조건이 있으며, 전문에 금지된 상투적 표현이 없음
+- [ ] CI에 해당하는 SHA == `headRefOid` 확인 완료
 
-## 需用户确认的动作
+## 사용자 확인이 필요한 동작
 
-发布评论、Approve、Request changes、Merge、关闭 PR 前必须先征得用户确认。
+코멘트 게시, Approve, Request changes, Merge, PR 종료 전에는 반드시 사용자의 확인을 먼저 받아야 합니다.

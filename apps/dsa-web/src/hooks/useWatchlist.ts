@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { systemConfigApi } from '../api/systemConfig';
 import { useActiveUiLanguage } from '../contexts/UiLanguageContext';
+import { pickText } from '../i18n/pickText';
 import { includesStockCode, toAssetAwareCodeKey } from '../utils/stockCode';
 
 type WatchlistNotice =
@@ -85,18 +86,21 @@ export function useWatchlist(getCodeKey: (code: string) => string = toAssetAware
 
   const actionMessage = useMemo(() => {
     if (!actionNotice) return null;
-    const isEn = activeLanguage === 'en';
     if (actionNotice.kind === 'failed') {
-      return isEn ? 'Action failed' : '操作失败';
+      return pickText(activeLanguage, { zh: '操作失败', en: 'Action failed', ko: '작업에 실패했습니다' });
     }
     if (actionNotice.kind === 'added') {
-      return isEn
-        ? `Added ${actionNotice.stockCode} to watchlist`
-        : `已加入自选 ${actionNotice.stockCode}`;
+      return pickText(activeLanguage, {
+        zh: `已加入自选 ${actionNotice.stockCode}`,
+        en: `Added ${actionNotice.stockCode} to watchlist`,
+        ko: `관심 종목에 ${actionNotice.stockCode}을(를) 추가했습니다`,
+      });
     }
-    return isEn
-      ? `Removed ${actionNotice.stockCode} from watchlist`
-      : `已从自选移除 ${actionNotice.stockCode}`;
+    return pickText(activeLanguage, {
+      zh: `已从自选移除 ${actionNotice.stockCode}`,
+      en: `Removed ${actionNotice.stockCode} from watchlist`,
+      ko: `관심 종목에서 ${actionNotice.stockCode}을(를) 삭제했습니다`,
+    });
   }, [actionNotice, activeLanguage]);
 
   const isInWatchlist = useCallback(

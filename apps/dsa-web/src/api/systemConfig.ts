@@ -7,6 +7,7 @@ import {
 } from './error';
 import { toCamelCase } from './utils';
 import { resolveActiveUiLanguage } from '../utils/format';
+import { pickText } from '../i18n/pickText';
 import type {
   AgentBackendStatusPreviewRequest,
   AgentBackendStatusResponse,
@@ -44,7 +45,7 @@ export class SystemConfigValidationError extends Error {
     this.name = 'SystemConfigValidationError';
     this.issues = issues;
     this.parsedError = parsedError ?? createLocalizedParsedApiError((language) => createParsedApiError({
-      title: language === 'en' ? 'Configuration validation failed' : '配置校验失败',
+      title: pickText(language, { zh: '配置校验失败', en: 'Configuration validation failed', ko: '설정 검증 실패' }),
       message,
       rawMessage: message,
       status: 400,
@@ -62,7 +63,7 @@ export class SystemConfigConflictError extends Error {
     this.name = 'SystemConfigConflictError';
     this.currentConfigVersion = currentConfigVersion;
     this.parsedError = parsedError ?? createLocalizedParsedApiError((language) => createParsedApiError({
-      title: language === 'en' ? 'Configuration version conflict' : '配置版本冲突',
+      title: pickText(language, { zh: '配置版本冲突', en: 'Configuration version conflict', ko: '설정 버전 충돌' }),
       message,
       rawMessage: message,
       status: 409,
@@ -119,7 +120,7 @@ function toSnakeTestChannelPayload(payload: TestLLMChannelRequest): Record<strin
 }
 
 function toSnakeNotificationTestPayload(payload: TestNotificationChannelRequest): Record<string, unknown> {
-  const isEnglish = resolveActiveUiLanguage() === 'en';
+  const language = resolveActiveUiLanguage();
   return {
     channel: payload.channel,
     items: (payload.items || []).map((item) => ({
@@ -127,12 +128,12 @@ function toSnakeNotificationTestPayload(payload: TestNotificationChannelRequest)
       value: item.value,
     })),
     mask_token: payload.maskToken ?? '******',
-    title: payload.title ?? (isEnglish ? 'DSA Notification Test' : 'DSA 通知测试'),
-    content: payload.content ?? (
-      isEnglish
-        ? 'This is a test notification message from DSA Web Settings.'
-        : '这是一条来自 DSA Web 设置页的通知测试消息。'
-    ),
+    title: payload.title ?? pickText(language, { zh: 'DSA 通知测试', en: 'DSA Notification Test', ko: 'DSA 알림 테스트' }),
+    content: payload.content ?? pickText(language, {
+      zh: '这是一条来自 DSA Web 设置页的通知测试消息。',
+      en: 'This is a test notification message from DSA Web Settings.',
+      ko: 'DSA Web 설정 페이지에서 보낸 테스트 알림 메시지입니다.',
+    }),
     timeout_seconds: payload.timeoutSeconds ?? 20,
   };
 }
@@ -326,11 +327,11 @@ export const systemConfigApi = {
         const status = (error as { response?: { status?: number } }).response?.status;
         const payloadData = (error as { response?: { data?: unknown } }).response?.data;
 
-        const isEnglish = resolveActiveUiLanguage() === 'en';
+        const language = resolveActiveUiLanguage();
         if (status === 400) {
           const validationError = toCamelCase<SystemConfigValidationErrorResponse>(payloadData ?? {});
           throw new SystemConfigValidationError(
-            parsed.message || validationError.message || (isEnglish ? 'Configuration validation failed' : '配置校验失败'),
+            parsed.message || validationError.message || pickText(language, { zh: '配置校验失败', en: 'Configuration validation failed', ko: '설정 검증 실패' }),
             validationError.issues || [],
             parsed,
           );
@@ -339,7 +340,7 @@ export const systemConfigApi = {
         if (status === 409) {
           const conflict = toCamelCase<SystemConfigConflictResponse>(payloadData ?? {});
           throw new SystemConfigConflictError(
-            parsed.message || conflict.message || (isEnglish ? 'Configuration version conflict' : '配置版本冲突'),
+            parsed.message || conflict.message || pickText(language, { zh: '配置版本冲突', en: 'Configuration version conflict', ko: '설정 버전 충돌' }),
             conflict.currentConfigVersion,
             parsed,
           );

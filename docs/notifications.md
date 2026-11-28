@@ -1,62 +1,62 @@
-# 通知能力基线
+# 알림 기능 기준선
 
-本文档记录通知能力 P0-P7 终态：渠道、配置 key、GitHub Actions 映射、Web 设置元数据、CLI 诊断口径、Web 一键测试、自定义 Webhook Body 模板语义、通知路由策略、降噪机制、聚合报告失败隔离、ntfy / Gotify 一等渠道、WebPush / Apprise 评估，以及本地 / Docker / GitHub Actions / Desktop 场景化配置说明。P0 只做基线与只读诊断；P1 增加 Web 单渠道真实测试；P2 产品化现有 Body 模板；P3 增加 report / alert / system_error 路由；P4 增加进程内降噪；P5 强化测试诊断和聚合报告逐渠道失败隔离；P6-A 新增 ntfy；P6-C 新增 Gotify；P6-D 只评估 WebPush / Apprise；P7 收口文档与 Actions env 对照表自动化，不新增运行时依赖、配置入口、per-URL 模板、跨进程持久化、真实每日摘要或重试循环。
+이 문서는 알림 기능 P0-P7의 최종 상태를 기록합니다: 채널, 설정 key, GitHub Actions 매핑, Web 설정 메타데이터, CLI 진단 기준, Web 원클릭 테스트, 사용자 정의 Webhook Body 템플릿 의미, 알림 라우팅 전략, 노이즈 감소 메커니즘, 통합 리포트 실패 격리, ntfy / Gotify 정식 채널, WebPush / Apprise 평가, 그리고 로컬 / Docker / GitHub Actions / Desktop 시나리오별 설정 설명. P0는 기준선과 읽기 전용 진단만 다루고, P1은 Web 단일 채널 실제 테스트를 추가하며, P2는 기존 Body 템플릿을 제품화하고, P3는 report / alert / system_error 라우팅을 추가하며, P4는 프로세스 내 노이즈 감소를 추가하고, P5는 테스트 진단과 통합 리포트의 채널별 실패 격리를 강화하며, P6-A는 ntfy를, P6-C는 Gotify를 추가하고, P6-D는 WebPush / Apprise만 평가하며, P7은 문서와 Actions env 대조표 자동화를 마무리합니다. 새로운 런타임 의존성, 설정 진입점, per-URL 템플릿, 프로세스 간 영속화, 실제 일일 요약 또는 재시도 루프는 추가하지 않습니다.
 
-## 渠道基线
+## 채널 기준선
 
-| 渠道 | 类型 | Minimal key | Advanced key | 说明 |
+| 채널 | 유형 | Minimal key | Advanced key | 설명 |
 | --- | --- | --- | --- | --- |
-| 钉钉 Webhook | 静态配置 | `DINGTALK_WEBHOOK_URL` | `DINGTALK_SECRET` | 支持加签安全方式，已接入 Web UI 设置页与单渠道测试。 |
-| 企业微信 | 静态配置 | `WECHAT_WEBHOOK_URL` | `WECHAT_MSG_TYPE` | 配置后参与批量通知发送 |
-| 飞书 Webhook / App Bot | 静态配置 | `FEISHU_WEBHOOK_URL` 或 `FEISHU_APP_ID` + `FEISHU_APP_SECRET` + `FEISHU_CHAT_ID` | `FEISHU_WEBHOOK_SECRET`, `FEISHU_WEBHOOK_KEYWORD`, `FEISHU_RECEIVE_ID_TYPE`, `FEISHU_DOMAIN` | Webhook URL 优先；未配置 Webhook 时，App Bot 三元组可主动向指定群/用户推送。`FEISHU_STREAM_ENABLED` 仅代表事件订阅 / Stream Bot，不参与主动通知配置完成判断 |
-| Telegram | 静态配置 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | `TELEGRAM_MESSAGE_THREAD_ID` | token 与 chat id 必须同时存在 |
-| 邮件 | 静态配置 | `EMAIL_SENDER`, `EMAIL_PASSWORD` | `EMAIL_RECEIVERS`, `EMAIL_SENDER_NAME` | `EMAIL_RECEIVERS` 留空时发给自己 |
-| Pushover | 静态配置 | `PUSHOVER_USER_KEY`, `PUSHOVER_API_TOKEN` | - | 两个 key 必须同时存在 |
-| ntfy | 静态配置 | `NTFY_URL` | `NTFY_TOKEN`, `WEBHOOK_VERIFY_SSL` | `NTFY_URL` 必须包含 topic path，例如 `https://ntfy.sh/my-topic` |
-| Gotify | 静态配置 | `GOTIFY_URL`, `GOTIFY_TOKEN` | `WEBHOOK_VERIFY_SSL` | `GOTIFY_URL` 是 server base URL，不包含 `/message`；token 通过 `X-Gotify-Key` Header 发送 |
-| PushPlus | 静态配置 | `PUSHPLUS_TOKEN` | `PUSHPLUS_TOPIC` | `PUSHPLUS_TOPIC` 仅在 token 存在时生效 |
-| Server酱3 | 静态配置 | `SERVERCHAN3_SENDKEY` | - | 手机 App 推送 |
-| 自定义 Webhook | 静态配置 | `CUSTOM_WEBHOOK_URLS` | `CUSTOM_WEBHOOK_BEARER_TOKEN`, `CUSTOM_WEBHOOK_BODY_TEMPLATE`, `WEBHOOK_VERIFY_SSL` | 支持多个 URL，逗号分隔 |
-| Discord | 静态配置 | `DISCORD_WEBHOOK_URL` 或 `DISCORD_BOT_TOKEN` + `DISCORD_MAIN_CHANNEL_ID` | `DISCORD_INTERACTIONS_PUBLIC_KEY` | Webhook 与 Bot 均可启用发送 |
-| Slack | 静态配置 | `SLACK_WEBHOOK_URL` 或 `SLACK_BOT_TOKEN` + `SLACK_CHANNEL_ID` | - | Bot 优先用于文本与图片同频道发送 |
-| AstrBot | 静态配置 | `ASTRBOT_URL` | `ASTRBOT_TOKEN`, `WEBHOOK_VERIFY_SSL` | `ASTRBOT_TOKEN` 可选 |
-| `UNKNOWN` | 兜底枚举 | - | - | 仅为未知渠道兜底，不由静态环境变量启用 |
-| 钉钉会话 | 运行时上下文 | - | - | 从来源消息上下文提取，无法仅由 `.env` 静态判断 |
-| 飞书会话 | 运行时上下文 | - | - | 从来源消息上下文提取，交互式命令结果仅回到来源会话 |
-| Telegram 会话 | 运行时上下文 | - | - | 从来源消息上下文提取，交互式命令结果仅回到来源会话 |
+| DingTalk Webhook | 정적 설정 | `DINGTALK_WEBHOOK_URL` | `DINGTALK_SECRET` | 서명 보안 방식을 지원하며, Web UI 설정 페이지와 단일 채널 테스트에 연결되어 있습니다. |
+| WeCom | 정적 설정 | `WECHAT_WEBHOOK_URL` | `WECHAT_MSG_TYPE` | 설정하면 일괄 알림 발송에 참여합니다 |
+| Feishu(飞书) Webhook / App Bot | 정적 설정 | `FEISHU_WEBHOOK_URL` 또는 `FEISHU_APP_ID` + `FEISHU_APP_SECRET` + `FEISHU_CHAT_ID` | `FEISHU_WEBHOOK_SECRET`, `FEISHU_WEBHOOK_KEYWORD`, `FEISHU_RECEIVE_ID_TYPE`, `FEISHU_DOMAIN` | Webhook URL이 우선합니다. Webhook이 설정되지 않은 경우 App Bot 3종 설정으로 지정된 그룹/사용자에게 능동적으로 푸시할 수 있습니다. `FEISHU_STREAM_ENABLED`는 이벤트 구독 / Stream Bot만 의미하며, 능동 알림 설정 완료 판단에는 관여하지 않습니다 |
+| Telegram | 정적 설정 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | `TELEGRAM_MESSAGE_THREAD_ID` | token과 chat id가 반드시 함께 있어야 합니다 |
+| 이메일 | 정적 설정 | `EMAIL_SENDER`, `EMAIL_PASSWORD` | `EMAIL_RECEIVERS`, `EMAIL_SENDER_NAME` | `EMAIL_RECEIVERS`를 비워 두면 자신에게 발송합니다 |
+| Pushover | 정적 설정 | `PUSHOVER_USER_KEY`, `PUSHOVER_API_TOKEN` | - | 두 key가 반드시 함께 있어야 합니다 |
+| ntfy | 정적 설정 | `NTFY_URL` | `NTFY_TOKEN`, `WEBHOOK_VERIFY_SSL` | `NTFY_URL`에는 topic path가 포함되어야 합니다. 예: `https://ntfy.sh/my-topic` |
+| Gotify | 정적 설정 | `GOTIFY_URL`, `GOTIFY_TOKEN` | `WEBHOOK_VERIFY_SSL` | `GOTIFY_URL`은 server base URL이며 `/message`를 포함하지 않습니다. token은 `X-Gotify-Key` Header로 전송됩니다 |
+| PushPlus | 정적 설정 | `PUSHPLUS_TOKEN` | `PUSHPLUS_TOPIC` | `PUSHPLUS_TOPIC`은 token이 있을 때만 적용됩니다 |
+| ServerChan(Server酱)3 | 정적 설정 | `SERVERCHAN3_SENDKEY` | - | 모바일 앱 푸시 |
+| 사용자 정의 Webhook | 정적 설정 | `CUSTOM_WEBHOOK_URLS` | `CUSTOM_WEBHOOK_BEARER_TOKEN`, `CUSTOM_WEBHOOK_BODY_TEMPLATE`, `WEBHOOK_VERIFY_SSL` | 여러 URL을 쉼표로 구분하여 지원합니다 |
+| Discord | 정적 설정 | `DISCORD_WEBHOOK_URL` 또는 `DISCORD_BOT_TOKEN` + `DISCORD_MAIN_CHANNEL_ID` | `DISCORD_INTERACTIONS_PUBLIC_KEY` | Webhook과 Bot 모두 발송에 사용할 수 있습니다 |
+| Slack | 정적 설정 | `SLACK_WEBHOOK_URL` 또는 `SLACK_BOT_TOKEN` + `SLACK_CHANNEL_ID` | - | 텍스트와 이미지를 같은 채널로 보낼 때 Bot이 우선 사용됩니다 |
+| AstrBot | 정적 설정 | `ASTRBOT_URL` | `ASTRBOT_TOKEN`, `WEBHOOK_VERIFY_SSL` | `ASTRBOT_TOKEN`은 선택 사항입니다 |
+| `UNKNOWN` | 폴백 열거형 | - | - | 알 수 없는 채널의 폴백 전용이며, 정적 환경 변수로 활성화되지 않습니다 |
+| DingTalk 대화 | 런타임 컨텍스트 | - | - | 출처 메시지 컨텍스트에서 추출되며, `.env`만으로는 정적으로 판단할 수 없습니다 |
+| Feishu 대화 | 런타임 컨텍스트 | - | - | 출처 메시지 컨텍스트에서 추출되며, 대화형 명령 결과는 출처 대화로만 돌아갑니다 |
+| Telegram 대화 | 런타임 컨텍스트 | - | - | 출처 메시지 컨텍스트에서 추출되며, 대화형 명령 결과는 출처 대화로만 돌아갑니다 |
 
-Discord 长报告发送复用现有分片链路：单条 `content` 运行时不会超过 Discord 2000 字符限制，Webhook 与 Bot API 都会逐片发送并在片与片之间短暂等待；遇到 429 时按 Discord 返回的 `retry_after` 或 `Retry-After` 做有限重试，避免中途限流后只收到前半段报告。
+Discord 긴 리포트 발송은 기존 분할 경로를 재사용합니다: 런타임에서 단일 `content`는 Discord의 2000자 제한을 넘지 않으며, Webhook과 Bot API 모두 조각별로 발송하고 조각 사이에 잠시 대기합니다. 429를 만나면 Discord가 반환한 `retry_after` 또는 `Retry-After`에 따라 제한된 재시도를 수행하여, 도중에 속도 제한이 걸려 리포트 앞부분만 받는 상황을 방지합니다.
 
-Telegram 文本消息遇到 HTTP 429 时，优先按 [Bot API 的 `parameters.retry_after`](https://core.telegram.org/bots/api#responseparameters) 等待；该字段不可用时使用 `Retry-After` 响应头，再回退到指数退避。每条消息仍最多尝试 3 次，最后一次失败后不再等待或重试。
+Telegram 텍스트 메시지가 HTTP 429를 만나면 [Bot API의 `parameters.retry_after`](https://core.telegram.org/bots/api#responseparameters)에 따라 우선 대기합니다. 이 필드를 사용할 수 없으면 `Retry-After` 응답 헤더를 사용하고, 그다음 지수 백오프로 폴백합니다. 각 메시지는 여전히 최대 3회 시도하며, 마지막 실패 후에는 더 이상 대기하거나 재시도하지 않습니다.
 
-## Minimal / Advanced 分层
+## Minimal / Advanced 계층
 
-- Minimal key：足以启用一个通知渠道的最小配置。
-- Advanced key：只影响认证、安全、格式、线程、群组、证书校验或展示行为，不能单独启用渠道。
-- P3 的 `NOTIFICATION_*_CHANNELS` 属于 Advanced key：只收窄已启用渠道，不会单独启用渠道。
-- P4 的 `NOTIFICATION_DEDUP_TTL_SECONDS`、`NOTIFICATION_COOLDOWN_SECONDS`、`NOTIFICATION_QUIET_HOURS`、`NOTIFICATION_TIMEZONE`、`NOTIFICATION_MIN_SEVERITY`、`NOTIFICATION_DAILY_DIGEST_ENABLED` 属于 Advanced key：只影响已启用静态渠道的发送策略，不会单独启用渠道。
-- `REPORT_SHOW_LLM_MODEL` 是报告展示开关：默认 `true` 时在通知报告底部显示本次分析使用的 LLM 模型，设为 `false` 时隐藏。该参数仅影响报告渲染，不会更改运行时的 provider/model/Base URL、LiteLLM 路由、模型保存、迁移或清理逻辑；回退方式为改回 `true` 或删除该变量。
-- `WEBHOOK_VERIFY_SSL` 是读取该配置的 webhook-style HTTPS 通知请求共用的证书校验开关。
-- WebPush、Apprise、更细粒度路由、跨进程降噪和真实每日摘要暂不进入运行时实现；相关配置如未来引入，应先更新本文档、`.env.example`、Web 元数据与回归测试。
-- Bark 保持 custom webhook 基线，不新增 `BARK_*` 一等配置。
-- 飞书 App Bot 发送路径复用 `requirements.txt` 中已有的 `lark-oapi>=1.0.0`，不是新增依赖；标准源码安装、Docker、GitHub Actions daily workflow 和桌面构建链路均通过 `pip install -r requirements.txt` 安装。官方依据：[Feishu message create OpenAPI](https://open.feishu.cn/document/server-docs/im-v1/message/create)、[lark-oapi PyPI](https://pypi.org/project/lark-oapi/)、[SDK repo](https://github.com/larksuite/oapi-sdk-python)。App Bot 文件上传依赖同一 SDK 的 `im.v1.file.create` API，官方文档：[Feishu file create OpenAPI](https://open.feishu.cn/document/server-docs/im-v1/file/create)。
+- Minimal key: 알림 채널 하나를 활성화하기에 충분한 최소 설정.
+- Advanced key: 인증, 보안, 형식, 스레드, 그룹, 인증서 검증 또는 표시 동작에만 영향을 주며, 단독으로 채널을 활성화할 수 없습니다.
+- P3의 `NOTIFICATION_*_CHANNELS`는 Advanced key에 속합니다: 이미 활성화된 채널을 좁히기만 하며, 단독으로 채널을 활성화하지 않습니다.
+- P4의 `NOTIFICATION_DEDUP_TTL_SECONDS`, `NOTIFICATION_COOLDOWN_SECONDS`, `NOTIFICATION_QUIET_HOURS`, `NOTIFICATION_TIMEZONE`, `NOTIFICATION_MIN_SEVERITY`, `NOTIFICATION_DAILY_DIGEST_ENABLED`는 Advanced key에 속합니다: 이미 활성화된 정적 채널의 발송 전략에만 영향을 주며, 단독으로 채널을 활성화하지 않습니다.
+- `REPORT_SHOW_LLM_MODEL`은 리포트 표시 스위치입니다: 기본값 `true`이면 알림 리포트 하단에 이번 분석에 사용된 LLM 모델을 표시하고, `false`로 설정하면 숨깁니다. 이 파라미터는 리포트 렌더링에만 영향을 주며, 런타임의 provider/model/Base URL, LiteLLM 라우팅, 모델 저장, 마이그레이션 또는 정리 로직을 바꾸지 않습니다. 되돌리려면 `true`로 다시 바꾸거나 이 변수를 삭제합니다.
+- `WEBHOOK_VERIFY_SSL`은 이 설정을 읽는 webhook-style HTTPS 알림 요청이 공용으로 사용하는 인증서 검증 스위치입니다.
+- WebPush, Apprise, 더 세분화된 라우팅, 프로세스 간 노이즈 감소 및 실제 일일 요약은 아직 런타임 구현에 포함되지 않습니다. 관련 설정을 향후 도입한다면 먼저 이 문서, `.env.example`, Web 메타데이터 및 회귀 테스트를 업데이트해야 합니다.
+- Bark는 custom webhook 기준선을 유지하며, `BARK_*` 정식 설정을 추가하지 않습니다.
+- Feishu App Bot 발송 경로는 `requirements.txt`에 이미 있는 `lark-oapi>=1.0.0`을 재사용하며, 새로 추가된 의존성이 아닙니다. 표준 소스 설치, Docker, GitHub Actions daily workflow 및 데스크톱 빌드 경로는 모두 `pip install -r requirements.txt`로 설치합니다. 공식 근거: [Feishu message create OpenAPI](https://open.feishu.cn/document/server-docs/im-v1/message/create), [lark-oapi PyPI](https://pypi.org/project/lark-oapi/), [SDK repo](https://github.com/larksuite/oapi-sdk-python). App Bot 파일 업로드는 같은 SDK의 `im.v1.file.create` API에 의존하며, 공식 문서는 [Feishu file create OpenAPI](https://open.feishu.cn/document/server-docs/im-v1/file/create)입니다.
 
-## 报告渲染与分片
+## 리포트 렌더링과 분할
 
-当前默认推送报告的入口、内容来源和整体版式保持不变。本阶段只收敛通知渲染的技术路线：沉淀渠道能力画像、发送前消息结构和结构感知分片能力，避免后续按渠道扩展时继续在各 sender 中堆叠平行逻辑。
+현재 기본 푸시 리포트의 진입점, 콘텐츠 출처 및 전체 레이아웃은 그대로 유지됩니다. 이번 단계에서는 알림 렌더링의 기술 노선만 정리합니다: 채널 기능 프로필, 발송 전 메시지 구조, 구조 인식 분할 기능을 정립하여, 이후 채널별로 확장할 때 각 sender에 병렬 로직을 계속 쌓지 않도록 합니다.
 
-默认发送路径沿用既有 Markdown 兼容转换，企业微信、Slack 继续使用原有分片逻辑。飞书 Webhook 和 App Bot 从报告提取卡片标题、信号配色和独立风险警报面板，并按完整 JSON 请求体字节数分页。工作台按钮的配置见[飞书完整指南](full-guide.md#飞书)。渠道能力画像、PreparedMessage、renderer preset 和结构感知分片可用于后续接入渠道专用 renderer。
+기본 발송 경로는 기존 Markdown 호환 변환을 그대로 사용하며, WeCom과 Slack은 기존 분할 로직을 계속 사용합니다. Feishu Webhook과 App Bot은 리포트에서 카드 제목, 신호 색상 및 독립된 위험 경보 패널을 추출하고, 전체 JSON 요청 본문의 바이트 수에 따라 페이지를 나눕니다. 워크벤치 버튼 설정은 [Feishu 전체 가이드](full-guide.md#feishu飞书)를 참고하세요. 채널 기능 프로필, PreparedMessage, renderer preset 및 구조 인식 분할은 이후 채널 전용 renderer 연결에 사용할 수 있습니다.
 
-兼容性排除说明：
-- `send_feishu_file()` 通过 App Bot 上传文件，Webhook 模式回退为发送文件内容文本。
-- `model_used` 只在报告渲染末尾展示，不参与 provider/model/base_url 的 runtime 选择、保存、清理或迁移。若某次 CI 扫描到“provider/API 兼容迁移”类关键词，命中范围应优先回归到测试夹具中的 `model_used` 示例与报告快照 fixture（`tests/fixtures/notification_reports/*.md`），以及 `src/notification.py` 对 `report_show_llm_model` 的仅展示开关逻辑。
-- `REPORT_SHOW_LLM_MODEL` 与 `report_renderer_enabled` 均为展示/降级策略开关：关闭仅影响报告可见结构，不会触发配置迁移或运行时参数回退；回退方式为恢复 `true`（或移除该项）或恢复默认配置。
+호환성 제외 설명:
+- `send_feishu_file()`은 App Bot으로 파일을 업로드하며, Webhook 모드에서는 파일 내용 텍스트 발송으로 폴백합니다.
+- `model_used`는 리포트 렌더링 끝부분에만 표시되며, provider/model/base_url의 runtime 선택, 저장, 정리 또는 마이그레이션에 관여하지 않습니다. 어떤 CI 스캔에서 "provider/API 호환 마이그레이션" 유형의 키워드가 감지되면, 감지 범위는 우선 테스트 픽스처의 `model_used` 예시와 리포트 스냅샷 fixture(`tests/fixtures/notification_reports/*.md`), 그리고 `src/notification.py`의 `report_show_llm_model` 표시 전용 스위치 로직으로 돌려 확인해야 합니다.
+- `REPORT_SHOW_LLM_MODEL`과 `report_renderer_enabled`는 모두 표시/강등 전략 스위치입니다: 끄면 리포트의 가시적 구조에만 영향을 주며, 설정 마이그레이션이나 런타임 파라미터 폴백을 트리거하지 않습니다. 되돌리려면 `true`로 복원(또는 해당 항목 제거)하거나 기본 설정을 복원합니다.
 
-关联板块渲染保持报告正文生成阶段处理：没有行业/概念涨跌榜信号时，推送报告沿用原有单行样式，例如 `通信线缆及配套 / 通信设备 / 通信 / 江苏板块 / 科技风格`，不额外展示“类型”列。只有命中 `fundamental_context.boards.data` / `sector_rankings` 或 `fundamental_context.concept_boards.data` / `concept_rankings` 的领涨/领跌信号时，才使用表格展示“板块 / 类型 / 板块表现 / 板块涨跌幅”，其中“类型”列用于标明“行业板块”或“概念板块”。该逻辑仅影响报告展示，不改变 provider/model/Base URL、LiteLLM 路由、模型保存、迁移或清理逻辑。
+관련 섹터 렌더링은 리포트 본문 생성 단계에서 처리됩니다: 업종/테마 등락 순위 신호가 없으면 푸시 리포트는 기존 한 줄 스타일을 그대로 사용합니다. 예: `通信线缆及配套 / 通信设备 / 通信 / 江苏板块 / 科技风格`. 이때 "유형" 열은 추가로 표시하지 않습니다. `fundamental_context.boards.data` / `sector_rankings` 또는 `fundamental_context.concept_boards.data` / `concept_rankings`의 상승 주도/하락 주도 신호에 적중한 경우에만 "板块 / 类型 / 板块表现 / 板块涨跌幅"(섹터 / 유형 / 섹터 성과 / 섹터 등락률) 표로 표시하며, 여기서 "유형" 열은 "行业板块"(업종 섹터) 또는 "概念板块"(테마 섹터)를 표시하는 데 사용됩니다. 이 로직은 리포트 표시에만 영향을 주며, provider/model/Base URL, LiteLLM 라우팅, 모델 저장, 마이그레이션 또는 정리 로직을 바꾸지 않습니다.
 
-## GitHub Actions 映射
+## GitHub Actions 매핑
 
-仓库自带 `.github/workflows/00-daily-analysis.yml` 只显式导入固定变量名。P0/P3/P4/P6 已把 Body 模板、安全项、PushPlus topic、路由、降噪、ntfy 和 Gotify 等通知 key 纳入默认 workflow。下面的表格由 `scripts/generate_notification_actions_env_table.py` 从 workflow `env:` 和通知诊断元数据生成，避免手写对照表和真实 Actions 映射继续漂移。
+저장소에 포함된 `.github/workflows/00-daily-analysis.yml`은 고정된 변수명만 명시적으로 가져옵니다. P0/P3/P4/P6에서 Body 템플릿, 보안 항목, PushPlus topic, 라우팅, 노이즈 감소, ntfy 및 Gotify 등의 알림 key를 기본 workflow에 포함했습니다. 아래 표는 `scripts/generate_notification_actions_env_table.py`가 workflow `env:`와 알림 진단 메타데이터로부터 생성하며, 손으로 쓴 대조표와 실제 Actions 매핑이 계속 어긋나는 것을 방지합니다.
 
 <!-- notification-actions-env-table:start -->
 
@@ -115,61 +115,61 @@ Telegram 文本消息遇到 HTTP 429 时，优先按 [Bot API 的 `parameters.re
 
 <!-- notification-actions-env-table:end -->
 
-默认 workflow 仍不映射 `MARKDOWN_TO_IMAGE_CHANNELS` 与 `MERGE_EMAIL_NOTIFICATION`。它们是发送形态或聚合行为开关，不是渠道凭证；在 Actions 中自动开始读取同名 Secret/Variable 会引入额外行为变化。
+기본 workflow는 여전히 `MARKDOWN_TO_IMAGE_CHANNELS`와 `MERGE_EMAIL_NOTIFICATION`을 매핑하지 않습니다. 이들은 발송 형태 또는 통합 동작 스위치이며 채널 자격 증명이 아닙니다. Actions에서 같은 이름의 Secret/Variable을 자동으로 읽기 시작하면 추가적인 동작 변화가 생깁니다.
 
-## 图片报告分享模板
+## 이미지 리포트 공유 템플릿
 
-配置 `MARKDOWN_TO_IMAGE_CHANNELS` 后，个股分析、聚合报告与大盘复盘会沿用现有通知路由，在转图阶段套用 1080px 宽的品牌分享模板。单只个股按“结论—点位—技术—风险—持仓”生成决策卡，大盘按“信号—指数—宽度—强弱板块—资金观察—重点跟踪—策略—风险”生成复盘卡；多股报告保留聚合布局。底部展示 GitHub 仓库地址、可选的小红书账号区域，以及“仅供研究交流，不构成投资建议”的风险提示。
+`MARKDOWN_TO_IMAGE_CHANNELS`를 설정하면 개별 종목 분석, 통합 리포트 및 시장 지수 장 마감 리뷰가 기존 알림 라우팅을 그대로 따르며, 이미지 변환 단계에서 1080px 너비의 브랜드 공유 템플릿을 적용합니다. 단일 종목은 "결론—가격대—기술—위험—보유 포지션" 순서로 의사결정 카드를 생성하고, 시장 지수는 "신호—지수—시장 폭—강세/약세 섹터—자금 관찰—중점 추적—전략—위험" 순서로 리뷰 카드를 생성하며, 다종목 리포트는 통합 레이아웃을 유지합니다. 하단에는 GitHub 저장소 주소, 선택적인 Xiaohongshu(小红书) 계정 영역, 그리고 "仅供研究交流，不构成投资建议"(연구 및 교류 목적으로만 제공되며 투자 조언이 아님)라는 위험 고지가 표시됩니다.
 
-- 小红书 URL、昵称与二维码路径可由 `SHARE_IMAGE_XIAOHONGSHU_*` 配置覆盖；二维码下方只显示昵称，不显示数字 ID。全部留空时显示内置二维码和昵称 `@霸天土小豆`。二维码转图时嵌入 HTML，不依赖外部图片服务或运行时网络。
-- 模板只展示报告已有的 0–100 评分、八态动作和 `battle_plan.sniper_points` 点位；理想/次优买入点、止损位和目标位会使用专门的高对比交易卡片，不生成额外评分或多空占比。
-- 结构化字段、缺失值行为、个股/大盘映射和本地预览示例见 [分享图片模板与数据填充](share-images.md)。
-- `wkhtmltoimage`、`markdown-to-file` 与 `playwright` 使用同一份海报 HTML；现有 `MD2IMG_ENGINE`、`MARKDOWN_TO_IMAGE_MAX_CHARS` 和转换失败后回退文本的行为不变。Playwright 模式需先安装 Web 依赖并执行 `npx playwright install chromium`。
-- 模板按正文长度生成长图，不会为适配固定画幅而截断报告。内容超过 `MARKDOWN_TO_IMAGE_MAX_CHARS` 时仍跳过转图。
-- GitHub Actions 默认仍不映射 `MARKDOWN_TO_IMAGE_CHANNELS`；如需在 fork 的工作流中启用，应显式补充环境变量映射并安装所选转图工具。
+- Xiaohongshu URL, 닉네임 및 QR 코드 경로는 `SHARE_IMAGE_XIAOHONGSHU_*` 설정으로 덮어쓸 수 있습니다. QR 코드 아래에는 닉네임만 표시되며 숫자 ID는 표시되지 않습니다. 모두 비워 두면 내장 QR 코드와 닉네임 `@霸天土小豆`가 표시됩니다. QR 코드는 이미지 변환 시 HTML에 포함되며, 외부 이미지 서비스나 런타임 네트워크에 의존하지 않습니다.
+- 템플릿은 리포트에 이미 있는 0–100 점수, 8가지 상태의 액션 및 `battle_plan.sniper_points` 가격대만 표시합니다. 이상적/차선 매수 지점, 손절가 및 목표가는 전용 고대비 거래 카드로 표시되며, 추가 점수나 매수/매도 비중은 생성하지 않습니다.
+- 구조화 필드, 누락 값 동작, 개별 종목/시장 지수 매핑 및 로컬 미리 보기 예시는 [공유 이미지 템플릿과 데이터 채우기](share-images.md)를 참고하세요.
+- `wkhtmltoimage`, `markdown-to-file` 및 `playwright`는 같은 포스터 HTML을 사용합니다. 기존 `MD2IMG_ENGINE`, `MARKDOWN_TO_IMAGE_MAX_CHARS` 및 변환 실패 후 텍스트로 폴백하는 동작은 그대로입니다. Playwright 모드에서는 먼저 Web 의존성을 설치하고 `npx playwright install chromium`을 실행해야 합니다.
+- 템플릿은 본문 길이에 따라 긴 이미지를 생성하며, 고정 화면 비율에 맞추기 위해 리포트를 잘라내지 않습니다. 내용이 `MARKDOWN_TO_IMAGE_MAX_CHARS`를 초과하면 여전히 이미지 변환을 건너뜁니다.
+- GitHub Actions는 기본적으로 여전히 `MARKDOWN_TO_IMAGE_CHANNELS`를 매핑하지 않습니다. fork의 워크플로에서 활성화하려면 환경 변수 매핑을 명시적으로 추가하고 선택한 이미지 변환 도구를 설치해야 합니다.
 
-## CLI 诊断
+## CLI 진단
 
 ```bash
 python main.py --check-notify
 ```
 
-该命令只读配置，不发送通知，不写入 `.env`。它会在配置加载和日志初始化后立即执行，完成后直接退出，不再进入 Web、调度、大盘复盘或默认分析流程。
+이 명령은 설정을 읽기만 하며, 알림을 보내지 않고 `.env`에 쓰지도 않습니다. 설정 로드와 로그 초기화 직후 실행되고, 완료 후 바로 종료되며, Web, 스케줄링, 시장 지수 장 마감 리뷰 또는 기본 분석 흐름으로 들어가지 않습니다.
 
-- 返回码 `0`：没有 error 级诊断。
-- 返回码 `1`：存在 error，例如 0 个静态通知渠道已配置，或成对 key 只配置了一半。
+- 종료 코드 `0`: error 수준 진단이 없습니다.
+- 종료 코드 `1`: error가 있습니다. 예를 들어 설정된 정적 알림 채널이 0개이거나, 쌍을 이루는 key가 절반만 설정된 경우입니다.
 
-## Web 一键测试
+## Web 원클릭 테스트
 
-Web 设置页的“通知渠道”分类提供单渠道测试入口。测试会使用当前页面草稿值合成临时配置，发送一条真实测试通知，但不会保存 `.env`，也不会修改运行时全局配置。
+Web 설정 페이지의 "알림 채널" 분류에서 단일 채널 테스트 진입점을 제공합니다. 테스트는 현재 페이지의 초안 값으로 임시 설정을 합성하여 실제 테스트 알림을 한 건 보내지만, `.env`를 저장하지 않으며 런타임 전역 설정도 수정하지 않습니다.
 
-- 测试范围：14 个静态通知渠道，不包含 `UNKNOWN` 和运行时上下文渠道。
-- 普通渠道：返回单次发送结果、耗时和通用错误码。
-- 自定义 Webhook：按 URL 顺序返回 attempts，展示每个 URL 的成功/失败、HTTP 状态、耗时和错误码；多个 URL 部分成功时，顶层 message 会标出成功数 / 总数。
-- 返回结果会脱敏 token、secret、password、Bearer、完整 webhook query 和疑似 path token。
-- 配置缺失或发送失败返回 `success=false`，不会影响已保存配置和默认分析流程。
+- 테스트 범위: 14개 정적 알림 채널. `UNKNOWN`과 런타임 컨텍스트 채널은 포함하지 않습니다.
+- 일반 채널: 단일 발송 결과, 소요 시간 및 공통 오류 코드를 반환합니다.
+- 사용자 정의 Webhook: URL 순서대로 attempts를 반환하며, 각 URL의 성공/실패, HTTP 상태, 소요 시간 및 오류 코드를 표시합니다. 여러 URL 중 일부만 성공하면 최상위 message에 성공 수 / 전체 수가 표시됩니다.
+- 반환 결과에서는 token, secret, password, Bearer, 전체 webhook query 및 token으로 의심되는 path가 마스킹됩니다.
+- 설정 누락이나 발송 실패 시 `success=false`를 반환하며, 저장된 설정과 기본 분석 흐름에는 영향을 주지 않습니다.
 
-## 自定义 Webhook Body 模板
+## 사용자 정의 Webhook Body 템플릿
 
-`CUSTOM_WEBHOOK_BODY_TEMPLATE` 是自定义 Webhook 的全局 JSON body 模板。配置后，它会先于 URL 自动识别生效，因此会覆盖 Bark、Slack、Discord、钉钉等自动 payload。未配置时仍使用原有 URL 自动识别；渲染后不是合法 JSON object 时会记录错误并回退默认 payload，不中断主通知流程。
+`CUSTOM_WEBHOOK_BODY_TEMPLATE`은 사용자 정의 Webhook의 전역 JSON body 템플릿입니다. 설정하면 URL 자동 인식보다 먼저 적용되므로 Bark, Slack, Discord, DingTalk 등의 자동 payload를 덮어씁니다. 설정하지 않으면 기존 URL 자동 인식을 그대로 사용합니다. 렌더링 결과가 유효한 JSON object가 아니면 오류를 기록하고 기본 payload로 폴백하며, 주 알림 흐름을 중단하지 않습니다.
 
-可用占位符：
+사용 가능한 플레이스홀더:
 
-- `$content_json`：JSON 转义后的通知正文，推荐默认使用。
-- `$title_json`：JSON 转义后的通知标题，推荐默认使用。
-- `$content` / `$title`：原始字符串，不做 JSON 转义。正文含双引号、反斜杠或换行时可能导致 JSON 无效并触发 fallback。
+- `$content_json`: JSON 이스케이프된 알림 본문. 기본 사용을 권장합니다.
+- `$title_json`: JSON 이스케이프된 알림 제목. 기본 사용을 권장합니다.
+- `$content` / `$title`: 원본 문자열이며 JSON 이스케이프를 하지 않습니다. 본문에 큰따옴표, 백슬래시 또는 줄바꿈이 있으면 JSON이 유효하지 않게 되어 fallback이 트리거될 수 있습니다.
 
-Docker Compose 部署中，Web 设置页保存该模板到 `.env` 时会自动把应用占位符写成 `$$content_json`、`$$title_json`、`$$content`、`$$title`，避免 Compose 将其当作宿主环境变量展开为空；应用运行时会还原为单个 `$` 占位符。若手工编辑 Docker 使用的 `.env`，也请按 `$$content_json` 形式保存。
+Docker Compose 배포에서는 Web 설정 페이지가 이 템플릿을 `.env`에 저장할 때 애플리케이션 플레이스홀더를 자동으로 `$$content_json`, `$$title_json`, `$$content`, `$$title`로 기록하여, Compose가 이를 호스트 환경 변수로 간주해 빈 값으로 전개하지 않도록 합니다. 애플리케이션 런타임에서는 단일 `$` 플레이스홀더로 복원됩니다. Docker가 사용하는 `.env`를 직접 편집하는 경우에도 `$$content_json` 형식으로 저장하세요.
 
-该特性仅影响通知体渲染，不涉及 LLM `provider` / `model` / `base URL` / LiteLLM 路由的保存、迁移或清理语义；若某次结构化扫描出现 provider/API 兼容语义命中，命中范围应退回到本文件的报告模型展示与通知配置分离说明，而不是本次 webhook 修复链路本身。
+이 기능은 알림 본문 렌더링에만 영향을 주며, LLM `provider` / `model` / `base URL` / LiteLLM 라우팅의 저장, 마이그레이션 또는 정리 의미와는 관련이 없습니다. 어떤 구조화 스캔에서 provider/API 호환 의미가 감지되면, 감지 범위는 이번 webhook 수정 경로 자체가 아니라 이 파일의 리포트 모델 표시와 알림 설정 분리 설명으로 돌려 확인해야 합니다.
 
-通用 webhook 示例：
+일반 webhook 예시:
 
 ```env
 CUSTOM_WEBHOOK_BODY_TEMPLATE={"title":$title_json,"content":$content_json}
 ```
 
-Bark 通过 custom webhook 使用时，直接把 Bark endpoint 放入 `CUSTOM_WEBHOOK_URLS`，不需要额外 `BARK_*` 配置。未配置全局模板时，系统会按 `api.day.app` 自动生成 `title` / `body` / `group`；如果配置全局模板，需要自己写出 Bark body：
+Bark를 custom webhook으로 사용할 때는 Bark endpoint를 `CUSTOM_WEBHOOK_URLS`에 바로 넣으면 되며, 추가 `BARK_*` 설정은 필요하지 않습니다. 전역 템플릿을 설정하지 않으면 시스템이 `api.day.app`에 맞춰 `title` / `body` / `group`을 자동으로 생성합니다. 전역 템플릿을 설정했다면 Bark body를 직접 작성해야 합니다:
 
 ```env
 CUSTOM_WEBHOOK_URLS=https://api.day.app/YOUR_BARK_KEY
@@ -179,24 +179,24 @@ CUSTOM_WEBHOOK_URLS=https://api.day.app/YOUR_BARK_KEY
 CUSTOM_WEBHOOK_BODY_TEMPLATE={"title":$title_json,"body":$content_json,"group":"stock"}
 ```
 
-Bark 经 APNs 下发，单条通知的完整 payload 上限为 4096 字节，超限时 Bark 服务端返回 HTTP 500，手机收不到消息。因此主机名为 `api.day.app` 的 Webhook，其最终 payload（含全局模板渲染结果）中的 `body` 字段会按 JSON 编码后约 3000 字节截断并以 `...` 结尾，中文报告约保留 1000 字；完整报告请在 Web 页面或其他渠道查看。自建 Bark 服务 URL 不会被自动识别，需自行控制正文长度。
+Bark는 APNs를 통해 전달되며, 단일 알림의 전체 payload 상한은 4096바이트입니다. 초과하면 Bark 서버가 HTTP 500을 반환하고 휴대폰에서 메시지를 받지 못합니다. 따라서 호스트명이 `api.day.app`인 Webhook의 최종 payload(전역 템플릿 렌더링 결과 포함)에서 `body` 필드는 JSON 인코딩 기준 약 3000바이트에서 잘리고 `...`로 끝나며, 중국어 리포트는 약 1000자가 유지됩니다. 전체 리포트는 Web 페이지나 다른 채널에서 확인하세요. 자체 구축한 Bark 서비스 URL은 자동으로 인식되지 않으므로 본문 길이를 직접 관리해야 합니다.
 
-AstrBot 已是一等通知渠道，优先使用 `ASTRBOT_URL` 和可选的 `ASTRBOT_TOKEN`。只有需要把 AstrBot 兼容端点放入 `CUSTOM_WEBHOOK_URLS` 时，才使用 custom webhook 模板，例如：
+AstrBot은 이미 정식 알림 채널이며, `ASTRBOT_URL`과 선택적인 `ASTRBOT_TOKEN`을 우선 사용합니다. AstrBot 호환 엔드포인트를 `CUSTOM_WEBHOOK_URLS`에 넣어야 할 때만 custom webhook 템플릿을 사용합니다. 예:
 
 ```env
 CUSTOM_WEBHOOK_BODY_TEMPLATE={"content":$content_json}
 ```
 
-ntfy 已是一等通知渠道，优先使用 `NTFY_URL` 和可选的 `NTFY_TOKEN`。`NTFY_URL` 表示完整 topic endpoint，例如 `https://ntfy.sh/my-topic` 或 `https://self-hosted:port/my-topic`；系统会解析最后一个 path segment 作为 topic，并向 server root 发送 JSON publish：
+ntfy는 이미 정식 알림 채널이며, `NTFY_URL`과 선택적인 `NTFY_TOKEN`을 우선 사용합니다. `NTFY_URL`은 전체 topic endpoint를 의미합니다. 예: `https://ntfy.sh/my-topic` 또는 `https://self-hosted:port/my-topic`. 시스템은 마지막 path segment를 topic으로 해석하고, server root로 JSON publish를 보냅니다:
 
 ```env
 NTFY_URL=https://ntfy.sh/my-topic
 NTFY_TOKEN=
 ```
 
-ntfy 服务端默认 `message-size-limit` 为 4096 字节：超过上限的消息不再作为正文展示，JSON 请求体超过上限 2 倍（8192 字节）会被直接以 HTTP 413 拒收。因此超长报告会按章节边界拆成多条消息依次发送，每条正文不超过 3900 字节，标题追加 `(1/N)` 分页，请求体使用 UTF-8 JSON；任意一条发送失败时该渠道整体记为失败，其余分页仍会继续发送。短消息仍只发送一条，标题不变。
+ntfy 서버의 기본 `message-size-limit`는 4096바이트입니다: 상한을 넘는 메시지는 더 이상 본문으로 표시되지 않으며, JSON 요청 본문이 상한의 2배(8192바이트)를 넘으면 HTTP 413으로 바로 거부됩니다. 따라서 매우 긴 리포트는 장 경계에 따라 여러 메시지로 나뉘어 순차 발송되며, 각 본문은 3900바이트를 넘지 않고 제목에 `(1/N)` 페이지 표시가 붙으며, 요청 본문은 UTF-8 JSON을 사용합니다. 어느 한 건이라도 발송에 실패하면 해당 채널 전체가 실패로 기록되지만, 나머지 페이지는 계속 발송됩니다. 짧은 메시지는 여전히 한 건만 발송되며 제목도 바뀌지 않습니다.
 
-Gotify 已是一等通知渠道，优先使用 `GOTIFY_URL` 和 `GOTIFY_TOKEN`。`GOTIFY_URL` 表示 Gotify server base URL，可包含反向代理 path prefix，但不包含 `/message`；系统发送时会拼接固定 `/message` API，并通过 `X-Gotify-Key` Header 发送 application token。`NTFY_URL` 是完整 topic endpoint，而 `GOTIFY_URL` 是 server base URL，这是两个服务 API 设计差异导致的刻意选择：
+Gotify는 이미 정식 알림 채널이며, `GOTIFY_URL`과 `GOTIFY_TOKEN`을 우선 사용합니다. `GOTIFY_URL`은 Gotify server base URL을 의미하며, 리버스 프록시 path prefix를 포함할 수 있지만 `/message`는 포함하지 않습니다. 시스템은 발송 시 고정된 `/message` API를 붙이고, `X-Gotify-Key` Header로 application token을 전송합니다. `NTFY_URL`은 전체 topic endpoint인 반면 `GOTIFY_URL`은 server base URL인데, 이는 두 서비스의 API 설계 차이로 인한 의도적인 선택입니다:
 
 ```env
 GOTIFY_URL=https://gotify.example
@@ -204,137 +204,137 @@ GOTIFY_TOKEN=app-token
 ```
 
 ```env
-# 反向代理 path prefix 示例；实际请求会发送到 https://example.com/gotify/message
+# 리버스 프록시 path prefix 예시. 실제 요청은 https://example.com/gotify/message 로 전송됩니다
 GOTIFY_URL=https://example.com/gotify
 GOTIFY_TOKEN=app-token
 ```
 
-NapCat / OneBot HTTP API 需要按实际 endpoint 和目标类型调整。下面只是常见 body 形态示例，`user_id`、`group_id`、URL 路径和鉴权方式都应以你的 NapCat 配置为准：
+NapCat / OneBot HTTP API는 실제 endpoint와 대상 유형에 맞게 조정해야 합니다. 아래는 흔한 body 형태 예시일 뿐이며, `user_id`, `group_id`, URL 경로 및 인증 방식은 모두 사용자의 NapCat 설정을 기준으로 해야 합니다:
 
 ```env
-# 私聊：CUSTOM_WEBHOOK_URLS=http://127.0.0.1:3000/send_private_msg
+# 개인 채팅: CUSTOM_WEBHOOK_URLS=http://127.0.0.1:3000/send_private_msg
 CUSTOM_WEBHOOK_BODY_TEMPLATE={"user_id":123456,"message":$content_json}
 ```
 
 ```env
-# 群聊：CUSTOM_WEBHOOK_URLS=http://127.0.0.1:3000/send_group_msg
+# 그룹 채팅: CUSTOM_WEBHOOK_URLS=http://127.0.0.1:3000/send_group_msg
 CUSTOM_WEBHOOK_BODY_TEMPLATE={"group_id":123456789,"message":$content_json}
 ```
 
-## 通知路由策略
+## 알림 라우팅 전략
 
-P3 新增三类通知路由配置：
+P3는 세 가지 알림 라우팅 설정을 추가합니다:
 
-| 路由类型 | 配置 key | 当前生产者 |
+| 라우팅 유형 | 설정 key | 현재 생산자 |
 | --- | --- | --- |
-| `report` | `NOTIFICATION_REPORT_CHANNELS` | 单股推送、聚合日报、大盘复盘、合并推送、飞书文档成功链接 |
-| `alert` | `NOTIFICATION_ALERT_CHANNELS` | EventMonitor 触发通知 |
-| `system_error` | `NOTIFICATION_SYSTEM_ERROR_CHANNELS` | 预留能力；当前不新增自动系统错误生产者 |
+| `report` | `NOTIFICATION_REPORT_CHANNELS` | 개별 종목 푸시, 통합 일일 리포트, 시장 지수 장 마감 리뷰, 병합 푸시, Feishu 문서 성공 링크 |
+| `alert` | `NOTIFICATION_ALERT_CHANNELS` | EventMonitor 트리거 알림 |
+| `system_error` | `NOTIFICATION_SYSTEM_ERROR_CHANNELS` | 예약된 기능. 현재 자동 시스템 오류 생산자는 추가하지 않습니다 |
 
-配置值为逗号分隔渠道枚举：`wechat,dingtalk,feishu,telegram,email,pushover,ntfy,gotify,pushplus,serverchan3,custom,discord,slack,astrbot`。
+설정 값은 쉼표로 구분된 채널 열거형입니다: `wechat,dingtalk,feishu,telegram,email,pushover,ntfy,gotify,pushplus,serverchan3,custom,discord,slack,astrbot`.
 
-- 留空或未配置：保持旧行为，发送到所有已配置静态渠道。
-- 非空：只发送到路由列表与已配置渠道的交集；交集为空时不会 fallback 到全渠道。
-- `send_to_context()` 不受路由限制，机器人会话上下文仍会收到触发任务的回复。
-- 交互式命令（钉钉会话、飞书会话、Telegram）带有来源上下文时，会跳过 `FEISHU_WEBHOOK_URL` 等静态通知渠道；`SCHEDULE`、CLI、API 或无来源上下文的任务仍按 report 路由发送。
-- 路由过滤发生在 Markdown 转图片前，`MARKDOWN_TO_IMAGE_CHANNELS` 只对路由后的渠道子集生效。
-- `MERGE_EMAIL_NOTIFICATION` 不需要额外配置；只要 `email` 仍在 report 路由后的渠道中，现有合并邮件行为保持不变。
-- `--check-notify` 会把未知渠道值报为 error，把合法但未启用的路由目标报为 warning。
+- 비워 두거나 설정하지 않음: 이전 동작을 유지하여 설정된 모든 정적 채널로 발송합니다.
+- 비어 있지 않음: 라우팅 목록과 설정된 채널의 교집합으로만 발송합니다. 교집합이 비어 있으면 전체 채널로 fallback하지 않습니다.
+- `send_to_context()`는 라우팅 제한을 받지 않으며, 봇 대화 컨텍스트는 여전히 작업을 트리거한 응답을 받습니다.
+- 대화형 명령(DingTalk 대화, Feishu 대화, Telegram)에 출처 컨텍스트가 있으면 `FEISHU_WEBHOOK_URL` 등 정적 알림 채널을 건너뜁니다. `SCHEDULE`, CLI, API 또는 출처 컨텍스트가 없는 작업은 여전히 report 라우팅에 따라 발송됩니다.
+- 라우팅 필터링은 Markdown을 이미지로 변환하기 전에 일어나며, `MARKDOWN_TO_IMAGE_CHANNELS`는 라우팅 후의 채널 부분 집합에만 적용됩니다.
+- `MERGE_EMAIL_NOTIFICATION`은 추가 설정이 필요하지 않습니다. `email`이 report 라우팅 후의 채널에 남아 있는 한, 기존 병합 이메일 동작은 그대로 유지됩니다.
+- `--check-notify`는 알 수 없는 채널 값을 error로, 유효하지만 활성화되지 않은 라우팅 대상을 warning으로 보고합니다.
 
-## 聚合报告失败隔离
+## 통합 리포트 실패 격리
 
-P5 强化聚合报告通知路径的失败边界：`_send_notifications()` 在 report 路由过滤后对每个静态通知渠道单独发送。某个渠道抛异常会记录日志并视为该渠道失败，但不会跳过后续渠道，也不会中断分析主流程。
+P5는 통합 리포트 알림 경로의 실패 경계를 강화합니다: `_send_notifications()`는 report 라우팅 필터링 후 각 정적 알림 채널에 개별적으로 발송합니다. 어떤 채널에서 예외가 발생하면 로그를 기록하고 해당 채널의 실패로 간주하지만, 이후 채널을 건너뛰지 않으며 분석 주 흐름도 중단하지 않습니다.
 
-- 邮件按 receiver group 单独隔离；某个收件人分组失败时，后续分组仍会继续发送。
-- 任一静态渠道发送成功时，P4 降噪 reservation 会写入正式记录；全部静态渠道失败或抛异常时，会释放 reservation。
-- `send_to_context()` 仍独立于静态渠道 route 和降噪记录，用于回复触发任务的 Bot 会话上下文。
+- 이메일은 receiver group별로 개별 격리됩니다. 어떤 수신자 그룹이 실패해도 이후 그룹은 계속 발송됩니다.
+- 정적 채널 중 하나라도 발송에 성공하면 P4 노이즈 감소 reservation이 정식 기록으로 기록되며, 모든 정적 채널이 실패하거나 예외를 던지면 reservation이 해제됩니다.
+- `send_to_context()`는 여전히 정적 채널 route 및 노이즈 감소 기록과 독립적이며, 작업을 트리거한 Bot 대화 컨텍스트에 응답하는 데 사용됩니다.
 
-#1390 P6 的决策信号摘要沿用同一失败隔离边界：分析报告通知和告警通知只追加低敏 `decision_signal_summary` 摘要（动作、周期、理由、观察条件、风险和来源报告），不会输出 signal `metadata`、`evidence`、raw diagnostics 或 webhook/token。告警通知发送失败只记录通知尝试或 dispatch fallback，不回滚已经写入的 trigger 或 DecisionSignal。
+#1390 P6의 의사결정 신호 요약은 동일한 실패 격리 경계를 따릅니다: 분석 리포트 알림과 경보 알림에는 저민감도 `decision_signal_summary` 요약(액션, 기간, 근거, 관찰 조건, 위험 및 출처 리포트)만 추가되며, signal `metadata`, `evidence`, raw diagnostics 또는 webhook/token은 출력하지 않습니다. 경보 알림 발송 실패는 알림 시도 또는 dispatch fallback만 기록하며, 이미 기록된 trigger나 DecisionSignal을 롤백하지 않습니다.
 
-DecisionSignal 通知摘要字段、敏感信息边界、迁移与回滚说明见 [DecisionSignal 决策信号专题](decision-signals.md)。
+DecisionSignal 알림 요약 필드, 민감 정보 경계, 마이그레이션 및 롤백 설명은 [DecisionSignal 의사결정 신호 주제 문서](decision-signals.md)를 참고하세요.
 
-## 通知降噪机制
+## 알림 노이즈 감소 메커니즘
 
-P4 新增进程内降噪，只影响静态配置渠道，不影响 `send_to_context()` 的机器人触发会话回执。默认所有配置关闭，未设置时保持旧行为。
+P4는 프로세스 내 노이즈 감소를 추가하며, 정적 설정 채널에만 영향을 주고 `send_to_context()`의 봇 트리거 대화 응답에는 영향을 주지 않습니다. 기본적으로 모든 설정은 꺼져 있으며, 설정하지 않으면 이전 동작을 유지합니다.
 
-| 配置 key | 默认值 | 说明 |
+| 설정 key | 기본값 | 설명 |
 | --- | --- | --- |
-| `NOTIFICATION_DEDUP_TTL_SECONDS` | `0` | 同一稳定去重 key 在 TTL 内只发送一次；`0` 关闭 |
-| `NOTIFICATION_COOLDOWN_SECONDS` | `0` | 同一冷却 key 在窗口内限频；`0` 关闭 |
-| `NOTIFICATION_QUIET_HOURS` | 空 | 静默时段，格式 `HH:MM-HH:MM`，支持跨午夜 |
-| `NOTIFICATION_TIMEZONE` | 空 | 静默时段时区，如 `Asia/Shanghai`；留空使用 Python 运行时本地时区（通常由进程 `TZ` 或系统时区决定） |
-| `NOTIFICATION_MIN_SEVERITY` | 空 | `info`, `warning`, `error`, `critical`；留空不过滤 |
-| `NOTIFICATION_DAILY_DIGEST_ENABLED` | `false` | 预留配置；当前不会发送每日摘要或持久化摘要内容 |
+| `NOTIFICATION_DEDUP_TTL_SECONDS` | `0` | 동일한 안정적 중복 제거 key는 TTL 내에 한 번만 발송합니다. `0`이면 꺼짐 |
+| `NOTIFICATION_COOLDOWN_SECONDS` | `0` | 동일한 쿨다운 key는 창 내에서 빈도를 제한합니다. `0`이면 꺼짐 |
+| `NOTIFICATION_QUIET_HOURS` | 비어 있음 | 무음 시간대. 형식 `HH:MM-HH:MM`, 자정을 넘는 구간 지원 |
+| `NOTIFICATION_TIMEZONE` | 비어 있음 | 무음 시간대의 시간대. 예: `Asia/Shanghai`. 비워 두면 Python 런타임의 로컬 시간대를 사용합니다(보통 프로세스 `TZ` 또는 시스템 시간대로 결정) |
+| `NOTIFICATION_MIN_SEVERITY` | 비어 있음 | `info`, `warning`, `error`, `critical`. 비워 두면 필터링하지 않습니다 |
+| `NOTIFICATION_DAILY_DIGEST_ENABLED` | `false` | 예약된 설정. 현재 일일 요약을 발송하거나 요약 내용을 영속화하지 않습니다 |
 
-严重级别默认值：
+심각도 기본값:
 
-- `report`：`info`
-- `alert`：`warning`
-- `system_error`：`error`
-- 未知或未设置路由：`info`
+- `report`: `info`
+- `alert`: `warning`
+- `system_error`: `error`
+- 알 수 없거나 설정되지 않은 라우팅: `info`
 
-实现边界：
+구현 경계:
 
-- 去重 / 冷却状态是当前 Python 进程内 dict，适用于 `main.py` 单进程和 `--serve` 单 worker。
-- `uvicorn --workers N`、多容器或多台机器场景下状态不共享，降噪为 per-worker 近似生效。
-- pipeline 单股和聚合报告路径使用稳定 key，避免报告内生成时间变化击穿去重；其他未显式传入 `dedup_key` 的 report 通知按内容 hash 去重。
-- 未显式传入 `cooldown_key` 的调用按路由和严重级别共享默认冷却槽位，例如 report / info 的普通通知会共用同一个槽位。
-- 同一进程内相同 key 的并发发送会先占用短生命周期 in-flight 槽位，避免突发重复发送；静态渠道全部失败时释放该槽位，不写入正式去重 / 冷却状态。
-- 降噪判断异常时 fail-open：记录日志并继续发送静态渠道。
-- `NOTIFICATION_TIMEZONE` 留空时使用 `datetime.now().astimezone()` 解析到的运行时本地时区；Actions / Docker 场景建议显式配置 `NOTIFICATION_TIMEZONE` 以避免时区歧义。
+- 중복 제거 / 쿨다운 상태는 현재 Python 프로세스 내 dict이며, `main.py` 단일 프로세스와 `--serve` 단일 worker에 적합합니다.
+- `uvicorn --workers N`, 다중 컨테이너 또는 여러 머신 환경에서는 상태가 공유되지 않으며, 노이즈 감소는 per-worker 단위로 근사적으로 적용됩니다.
+- pipeline 개별 종목 및 통합 리포트 경로는 안정적인 key를 사용하여 리포트 내 생성 시간 변화로 중복 제거가 무력화되지 않도록 합니다. `dedup_key`를 명시적으로 전달하지 않은 기타 report 알림은 내용 hash로 중복 제거합니다.
+- `cooldown_key`를 명시적으로 전달하지 않은 호출은 라우팅과 심각도별로 기본 쿨다운 슬롯을 공유합니다. 예를 들어 report / info의 일반 알림은 같은 슬롯을 공유합니다.
+- 같은 프로세스 내에서 같은 key의 동시 발송은 먼저 짧은 수명의 in-flight 슬롯을 점유하여 갑작스러운 중복 발송을 방지합니다. 정적 채널이 모두 실패하면 해당 슬롯을 해제하며, 정식 중복 제거 / 쿨다운 상태에 기록하지 않습니다.
+- 노이즈 감소 판단에서 예외가 발생하면 fail-open: 로그를 기록하고 정적 채널 발송을 계속합니다.
+- `NOTIFICATION_TIMEZONE`을 비워 두면 `datetime.now().astimezone()`이 해석한 런타임 로컬 시간대를 사용합니다. Actions / Docker 환경에서는 시간대 모호성을 피하기 위해 `NOTIFICATION_TIMEZONE`을 명시적으로 설정하는 것을 권장합니다.
 
-## WebPush / Apprise 评估
+## WebPush / Apprise 평가
 
-P6-D 只做设计评估，不新增依赖、`.env` 配置或运行时通知路径。结论是两者都不适合在本轮直接混入渠道实现 PR。
+P6-D는 설계 평가만 수행하며, 의존성, `.env` 설정 또는 런타임 알림 경로를 추가하지 않습니다. 결론은 둘 다 이번 라운드에 채널 구현 PR로 바로 섞어 넣기에는 적합하지 않다는 것입니다.
 
-WebPush 后续如要实现，需要先单独设计订阅生命周期与安全边界：
+WebPush를 이후 구현하려면 먼저 구독 생명 주기와 보안 경계를 별도로 설계해야 합니다:
 
-- 需要 Web 前端注册 Service Worker；Service Worker / `PushManager.subscribe()` 依赖 secure context，生产环境通常必须走 HTTPS，本地开发可使用 localhost。
-- 需要 VAPID 公私钥；订阅时要下发 public key，服务端发送时要持有 private key 并保护好密钥轮换策略。
-- 需要浏览器权限交互，订阅必须由用户手势触发，不能在后台静默开启。
-- `PushSubscription` 包含 endpoint 和加密 key，endpoint 属于 capability URL，应按 secret 处理并脱敏展示。
-- 需要持久化订阅、处理订阅失效和设备解绑；当前 `.env` / 单进程配置模型不适合直接塞多个用户/设备订阅。
-- 提交、删除、更新订阅的 API 要有认证和 CSRF 防护，不能只靠前端隐藏入口。
+- Web 프런트엔드에서 Service Worker를 등록해야 합니다. Service Worker / `PushManager.subscribe()`는 secure context에 의존하므로, 프로덕션 환경에서는 보통 반드시 HTTPS를 사용해야 하며 로컬 개발에서는 localhost를 사용할 수 있습니다.
+- VAPID 공개/비공개 키가 필요합니다. 구독 시 public key를 내려 주어야 하고, 서버는 발송 시 private key를 보유하며 키 교체 전략을 잘 보호해야 합니다.
+- 브라우저 권한 상호작용이 필요하며, 구독은 반드시 사용자 제스처로 트리거되어야 하고 백그라운드에서 조용히 켤 수 없습니다.
+- `PushSubscription`에는 endpoint와 암호화 key가 포함되며, endpoint는 capability URL에 해당하므로 secret으로 취급하고 마스킹하여 표시해야 합니다.
+- 구독을 영속화하고, 구독 만료와 기기 연결 해제를 처리해야 합니다. 현재 `.env` / 단일 프로세스 설정 모델은 여러 사용자/기기 구독을 직접 담기에 적합하지 않습니다.
+- 구독을 제출, 삭제, 업데이트하는 API에는 인증과 CSRF 보호가 있어야 하며, 프런트엔드에서 진입점을 숨기는 것만으로는 안 됩니다.
 
-Apprise 后续如要引入，应先作为可选依赖评估，而不是默认依赖：
+Apprise를 이후 도입하려면 기본 의존성이 아니라 먼저 선택적 의존성으로 평가해야 합니다:
 
-- Apprise 是通用通知库，覆盖面广，但会与当前已有 WeChat、Telegram、Discord、Slack、ntfy、Gotify、Pushover 等一等渠道重叠。
-- 需要评估依赖体积、安装失败路径、Docker 镜像膨胀、GitHub Actions 依赖缓存和可选 extras 策略。
-- secret 传递不能直接暴露完整 Apprise URL；需要统一脱敏、Web 测试目标遮罩和错误日志过滤。
-- 发送失败应隔离在 Apprise 渠道内，不能影响已有渠道的失败隔离语义。
-- 如果采用 Apprise，建议先新增单独 experimental channel 或 CLI-only spike，再决定是否纳入 Web 设置页和 Actions env。
+- Apprise는 범용 알림 라이브러리로 커버 범위가 넓지만, 현재 이미 있는 WeChat, Telegram, Discord, Slack, ntfy, Gotify, Pushover 등의 정식 채널과 겹칩니다.
+- 의존성 크기, 설치 실패 경로, Docker 이미지 비대화, GitHub Actions 의존성 캐시 및 선택적 extras 전략을 평가해야 합니다.
+- secret 전달 시 전체 Apprise URL을 그대로 노출해서는 안 되며, 통일된 마스킹, Web 테스트 대상 가림 및 오류 로그 필터링이 필요합니다.
+- 발송 실패는 Apprise 채널 내부로 격리되어야 하며, 기존 채널의 실패 격리 의미에 영향을 주어서는 안 됩니다.
+- Apprise를 채택한다면 먼저 별도의 experimental channel이나 CLI-only spike를 추가한 뒤, Web 설정 페이지와 Actions env에 포함할지 결정하는 것을 권장합니다.
 
-## 本地配置
+## 로컬 설정
 
-本地运行优先使用项目根目录 `.env`。复制 `.env.example` 后填写至少一个 minimal key 即可启用对应静态通知渠道；advanced key 只改变认证、安全、格式、路由或降噪行为，不会单独启用渠道。
+로컬 실행에서는 프로젝트 루트 디렉터리의 `.env`를 우선 사용합니다. `.env.example`을 복사한 뒤 minimal key를 하나 이상 입력하면 해당 정적 알림 채널이 활성화됩니다. advanced key는 인증, 보안, 형식, 라우팅 또는 노이즈 감소 동작만 바꾸며, 단독으로 채널을 활성화하지 않습니다.
 
 ```bash
 python main.py --check-notify
 ```
 
-`--check-notify` 是只读诊断：不发送通知、不写 `.env`、不进入分析流程。配置好 WebUI 后，也可以在系统设置页用单渠道测试发送真实测试消息；该测试只使用页面草稿临时配置，不保存 `.env`。
+`--check-notify`는 읽기 전용 진단입니다: 알림을 보내지 않고, `.env`에 쓰지 않으며, 분석 흐름에 들어가지 않습니다. WebUI를 설정한 후에는 시스템 설정 페이지에서 단일 채널 테스트로 실제 테스트 메시지를 보낼 수도 있습니다. 이 테스트는 페이지 초안의 임시 설정만 사용하며 `.env`를 저장하지 않습니다.
 
 ## Docker
 
-Docker 场景可通过 `--env-file .env` / Compose `env_file` 注入通知相关环境变量。不要把宿主机 `.env` 作为单文件 bind mount 覆盖容器内 `/app/.env`，否则 Web 设置页保存配置时可能因 Docker mount point 限制导致原子替换或权限问题。新版 Web 设置页会在活跃 `.env` 缺少某些键时展示启动注入的同名环境变量作为兜底；如果需要让 WebUI 保存后的通知配置在容器重建后继续保留，请将 `ENV_FILE` 指向 `/app/data/runtime.env` 等可写数据卷文件，并同步更新或移除启动环境中的同名旧值，避免重启后被覆盖。
+Docker 환경에서는 `--env-file .env` / Compose `env_file`로 알림 관련 환경 변수를 주입할 수 있습니다. 호스트의 `.env`를 단일 파일 bind mount로 컨테이너 내 `/app/.env`에 덮어씌우지 마세요. 그렇지 않으면 Web 설정 페이지에서 설정을 저장할 때 Docker mount point 제한으로 원자적 교체나 권한 문제가 발생할 수 있습니다. 새 버전의 Web 설정 페이지는 활성 `.env`에 일부 키가 없을 때 시작 시 주입된 같은 이름의 환경 변수를 폴백으로 표시합니다. WebUI에서 저장한 알림 설정을 컨테이너 재생성 후에도 유지하려면 `ENV_FILE`을 `/app/data/runtime.env` 등 쓰기 가능한 데이터 볼륨 파일로 지정하고, 시작 환경의 같은 이름 이전 값도 함께 업데이트하거나 제거하여 재시작 후 덮어써지지 않도록 하세요.
 
-降噪静默时段建议显式配置 `NOTIFICATION_TIMEZONE`，避免容器默认时区与预期不一致。自签名内网 webhook 可临时使用 `WEBHOOK_VERIFY_SSL=false`，但不要在公网链路关闭证书校验。
+노이즈 감소 무음 시간대에는 `NOTIFICATION_TIMEZONE`을 명시적으로 설정하여 컨테이너 기본 시간대가 예상과 다르지 않도록 하는 것을 권장합니다. 자체 서명된 내부망 webhook에서는 임시로 `WEBHOOK_VERIFY_SSL=false`를 사용할 수 있지만, 공용 네트워크 경로에서는 인증서 검증을 끄지 마세요.
 
 ## GitHub Actions
 
-默认 `00-daily-analysis.yml` 只读取表格中显式映射的 Secret / Variable。新增 repository Secret 或 Variable 后，只有变量名已经出现在 workflow `env:` 中才会进入运行进程；`STOCK_GROUP_N` / `EMAIL_GROUP_N` 这类任意编号变量不会自动导入。
+기본 `00-daily-analysis.yml`은 표에 명시적으로 매핑된 Secret / Variable만 읽습니다. repository Secret이나 Variable을 새로 추가해도 변수명이 이미 workflow `env:`에 나타나 있어야 실행 프로세스에 들어갑니다. `STOCK_GROUP_N` / `EMAIL_GROUP_N` 같은 임의 번호 변수는 자동으로 가져오지 않습니다.
 
-Secret 适合 token、password、webhook URL 等敏感项；Variable 适合 `WECHAT_MSG_TYPE`、`EMAIL_SENDER_NAME`、路由、降噪窗口和时区这类非敏感行为配置。`MARKDOWN_TO_IMAGE_CHANNELS` 与 `MERGE_EMAIL_NOTIFICATION` 默认不映射，如需在自己的 fork 中使用，应显式修改 workflow 并补充对应测试。
+Secret은 token, password, webhook URL 등 민감한 항목에 적합하고, Variable은 `WECHAT_MSG_TYPE`, `EMAIL_SENDER_NAME`, 라우팅, 노이즈 감소 창 및 시간대 같은 민감하지 않은 동작 설정에 적합합니다. `MARKDOWN_TO_IMAGE_CHANNELS`와 `MERGE_EMAIL_NOTIFICATION`은 기본적으로 매핑되지 않으므로, 자신의 fork에서 사용하려면 workflow를 명시적으로 수정하고 해당 테스트를 보완해야 합니다.
 
 ## Desktop
 
-桌面端复用 Web 设置页的通知配置和单渠道测试入口。通知测试会发送真实测试消息，但只使用当前页面草稿值，不会自动保存；需要持久化时仍需点击保存配置。
+데스크톱 앱은 Web 설정 페이지의 알림 설정과 단일 채널 테스트 진입점을 재사용합니다. 알림 테스트는 실제 테스트 메시지를 보내지만 현재 페이지의 초안 값만 사용하며 자동으로 저장하지 않습니다. 영속화가 필요하면 여전히 설정 저장을 클릭해야 합니다.
 
-桌面端可通过配置导出 / 导入恢复 `.env`。回滚某个通知渠道时，清空该渠道 minimal key 并保存即可；advanced key 留存不会单独启用渠道，但建议同步清理以减少后续排障噪音。
+데스크톱 앱은 설정 내보내기 / 가져오기로 `.env`를 복원할 수 있습니다. 특정 알림 채널을 롤백하려면 해당 채널의 minimal key를 비우고 저장하면 됩니다. advanced key가 남아 있어도 단독으로 채널을 활성화하지는 않지만, 이후 트러블슈팅 노이즈를 줄이기 위해 함께 정리하는 것을 권장합니다.
 
-## 回滚方式
+## 롤백 방법
 
-- 本地 / Docker：恢复旧 `.env`，或删除对应渠道 minimal key 后重启进程。
-- GitHub Actions：清空或删除对应 Secret / Variable；未映射的 key 不会进入 workflow 运行进程。
-- Desktop：使用配置备份导入旧 `.env`，或在设置页清空对应渠道配置并保存。
-- 版本回退：P6/P7 新增的 `NTFY_*`、`GOTIFY_*`、路由和降噪 key 在旧版本中会被忽略；若要避免误导，应同时从 `.env` 或 Actions 配置中移除。
+- 로컬 / Docker: 이전 `.env`를 복원하거나, 해당 채널의 minimal key를 삭제한 뒤 프로세스를 재시작합니다.
+- GitHub Actions: 해당 Secret / Variable을 비우거나 삭제합니다. 매핑되지 않은 key는 workflow 실행 프로세스에 들어가지 않습니다.
+- Desktop: 설정 백업으로 이전 `.env`를 가져오거나, 설정 페이지에서 해당 채널 설정을 비우고 저장합니다.
+- 버전 롤백: P6/P7에서 추가된 `NTFY_*`, `GOTIFY_*`, 라우팅 및 노이즈 감소 key는 이전 버전에서 무시됩니다. 혼동을 피하려면 `.env`나 Actions 설정에서도 함께 제거해야 합니다.

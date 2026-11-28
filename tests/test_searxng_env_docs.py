@@ -52,8 +52,8 @@ def test_changelog_mentions_searxng_actions_variable_mapping() -> None:
     changelog = (ROOT_DIR / "docs" / "CHANGELOG.md").read_text(encoding="utf-8")
 
     assert (
-        "- [修复] GitHub Actions 每日分析工作流读取 SearXNG 自建实例地址时"
-        "支持 Variables 优先、Secrets 回退，修复仅配置 Variables 时 URL 不生效的问题。"
+        "- [수정] GitHub Actions 일일 분석 워크플로가 SearXNG 자체 호스팅 인스턴스 주소를 읽을 때 "
+        "Variables 우선, Secrets 폴백을 지원하여, Variables만 설정했을 때 URL이 적용되지 않던 문제를 수정했습니다."
     ) in changelog
 
 
@@ -120,8 +120,8 @@ def test_docs_describe_public_searxng_discovery_as_opt_in() -> None:
         ]
         assert base_url_lines
         assert public_toggle_lines
-        assert all("留空时默认自动发现公共实例" not in line for line in base_url_lines)
-        assert all("默认 `false`" in line for line in public_toggle_lines)
+        assert all("비워 두면 기본적으로 공개 인스턴스를 자동 탐색" not in line for line in base_url_lines)
+        assert all("기본값 `false`" in line for line in public_toggle_lines)
 
     english_guide = (ROOT_DIR / "docs" / "full-guide_EN.md").read_text(
         encoding="utf-8"

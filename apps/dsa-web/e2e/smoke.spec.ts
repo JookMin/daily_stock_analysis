@@ -172,6 +172,7 @@ test.describe('web smoke', () => {
     await expect(page.getByRole('link', { name: '首页' })).toBeVisible();
 
     await languageToggle.click();
+    await page.getByRole('menuitemradio', { name: 'English' }).click();
 
     const englishLanguageToggle = page.getByRole('button', { name: 'Switch UI language' });
     await expect(englishLanguageToggle).toBeVisible();

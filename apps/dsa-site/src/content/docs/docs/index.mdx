@@ -1,65 +1,65 @@
 ---
-title: "DSA 文档中心"
-description: "Daily Stock Analysis 官方文档中心：按快速上手、核心能力、配置集成、部署运维与开发者参考五大支柱组织。"
+title: "DSA 문서 센터"
+description: "Daily Stock Analysis 공식 문서 센터: 빠른 시작, 핵심 기능, 설정 연동, 배포 운영, 개발자 참고의 5대 기둥으로 구성되어 있습니다."
 ---
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-欢迎来到 **Daily Stock Analysis (DSA)** 官方文档中心。无论你是首次使用桌面客户端的非技术用户，还是准备接入多源行情、自定义交易策略或自建服务的开发者，都可以按下方五大支柱快速定位所需指南。
+**Daily Stock Analysis (DSA)** 공식 문서 센터에 오신 것을 환영합니다. 데스크톱 클라이언트를 처음 사용하는 비기술 사용자든, 다중 소스 시세 연동, 맞춤형 매매 전략 또는 자체 서비스 구축을 준비하는 개발자든, 아래 5대 기둥을 통해 필요한 가이드를 빠르게 찾을 수 있습니다.
 
-:::tip[第一次使用？]
-建议先看 **[选择运行方式](/docs/getting-started/quick-start/)**，根据是否需要服务器和图形界面选定入口，5 分钟跑通首份自选股分析报告。
+:::tip[처음 사용하시나요?]
+먼저 **[실행 방식 선택](/docs/getting-started/quick-start/)**을 보고, 서버와 그래픽 인터페이스가 필요한지에 따라 진입점을 선택하면 5분 안에 첫 관심 종목 분석 리포트를 실행할 수 있습니다.
 :::
 
-## 五大文档支柱
+## 5대 문서 기둥
 
 <CardGrid>
   <LinkCard
-    title="1. 快速上手"
-    description="从桌面客户端、GitHub Actions、Docker 或本地 Python 选择最适合的启动入口，并配齐最小环境变量。"
+    title="1. 빠른 시작"
+    description="데스크톱 클라이언트, GitHub Actions, Docker 또는 로컬 Python 중 가장 적합한 시작 진입점을 선택하고 최소 환경 변수를 갖춥니다."
     href="/docs/getting-started/quick-start/"
   />
   <LinkCard
-    title="2. 小白桌面客户端指南"
-    description="零代码开箱教程：安装包下载、模型 Key 填入与首次分析操作。"
+    title="2. 초보자용 데스크톱 클라이언트 가이드"
+    description="코딩 없이 바로 시작하는 튜토리얼: 설치 패키지 다운로드, 모델 Key 입력, 첫 분석 실행."
     href="/docs/getting-started/beginner-client/"
   />
   <LinkCard
-    title="3. 6 大市场支持边界"
-    description="明确 A 股、港股、美股、日股、韩股、台股及 ETF 的数据源覆盖与降级规则。"
+    title="3. 6대 시장 지원 범위"
+    description="A주, 홍콩 주식, 미국 주식, 일본 주식, 한국 주식, 대만 주식 및 ETF의 데이터 소스 커버리지와 성능 저하(degradation) 규칙을 명확히 합니다."
     href="/docs/features/market-support/"
   />
   <LinkCard
-    title="4. Agent 20 种内置策略"
-    description="查看均线、缠论、波浪、事件驱动等策略矩阵，或编写无需代码的 YAML 自定义策略。"
+    title="4. Agent 20종 내장 전략"
+    description="이동평균선, 전론(缠论), 파동, 이벤트 드리븐 등 전략 매트릭스를 확인하거나, 코드 없이 YAML 맞춤 전략을 작성합니다."
     href="/docs/features/strategies/"
   />
   <LinkCard
-    title="5. 数据源稳定性与 TickPlus"
-    description="多源 Fallback 链、熔断冷却机制、TickPlus / Tushare / Longbridge 配置指南。"
+    title="5. 데이터 소스 안정성과 TickPlus"
+    description="다중 소스 Fallback 체인, 서킷 브레이커 쿨다운 메커니즘, TickPlus / Tushare / Longbridge 설정 가이드."
     href="/docs/configuration/data-sources/"
   />
   <LinkCard
-    title="6. LLM 大模型路由配置"
-    description="接入 Gemini、Claude、DeepSeek、OpenAI 兼容网关、Ollama 本地模型与 LiteLLM 多路由。"
+    title="6. LLM 대형 모델 라우팅 설정"
+    description="Gemini, Claude, DeepSeek, OpenAI 호환 게이트웨이, Ollama 로컬 모델과 LiteLLM 다중 라우팅을 연동합니다."
     href="/docs/configuration/llm-guide/"
   />
   <LinkCard
-    title="7. 通知与 Bot 机器人"
-    description="配置企业微信、飞书、钉钉、Telegram、Discord、Slack、邮件与 OpenClaw / Grok Skill。"
+    title="7. 알림과 Bot 봇"
+    description="WeCom, Feishu(飞书), DingTalk, Telegram, Discord, Slack, 이메일과 OpenClaw / Grok Skill을 설정합니다."
     href="/docs/configuration/notifications/"
   />
   <LinkCard
-    title="8. OpenAPI 接口浏览器"
-    description="交互式检索静态 OpenAPI 3.1 快照（docs/architecture/api_spec.json）的核心端点、参数契约与运行时说明。"
+    title="8. OpenAPI 인터페이스 브라우저"
+    description="정적 OpenAPI 3.1 스냅샷(docs/architecture/api_spec.json)의 핵심 엔드포인트, 파라미터 계약, 런타임 설명을 인터랙티브하게 검색합니다."
     href="/docs/reference/api/"
   />
 </CardGrid>
 
-## 配套开源生态
+## 관련 오픈소스 생태계
 
-| 项目 | 定位 | 仓库 |
+| 프로젝트 | 포지셔닝 | 저장소 |
 | --- | --- | --- |
-| **Daily Stock Analysis** | 每日自选股研判、决策仪表盘、大盘复盘与 Agent 问股 | [ZhuLinsen/daily_stock_analysis](https://github.com/ZhuLinsen/daily_stock_analysis) |
-| **AlphaSift** | 全市场多因子选股扫描与 YAML 审计策略 | [ZhuLinsen/alphasift](https://github.com/ZhuLinsen/alphasift) |
-| **AlphaEvo** | 策略回测验证与迭代进化引擎 | [ZhuLinsen/alphaevo](https://github.com/ZhuLinsen/alphaevo) |
+| **Daily Stock Analysis** | 매일 관심 종목 분석·판단, 의사결정 대시보드, 시장 지수 장 마감 리뷰와 Agent 종목 질의 | [ZhuLinsen/daily_stock_analysis](https://github.com/ZhuLinsen/daily_stock_analysis) |
+| **AlphaSift** | 전체 시장 멀티 팩터 종목 스크리닝 스캔과 YAML 감사 전략 | [ZhuLinsen/alphasift](https://github.com/ZhuLinsen/alphasift) |
+| **AlphaEvo** | 전략 백테스트 검증 및 반복 진화 엔진 | [ZhuLinsen/alphaevo](https://github.com/ZhuLinsen/alphaevo) |

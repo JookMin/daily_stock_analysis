@@ -4,7 +4,13 @@ import { Badge, Button, Select, Input } from '../common';
 import type { ConfigValidationIssue, SystemConfigFieldSchema, SystemConfigItem } from '../../types/systemConfig';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
 import { getSettingsHelpContent } from '../../locales/settingsHelp';
-import { getFieldDescriptionZh, getFieldOptionLabel, getFieldTitleZh } from '../../utils/systemConfigI18n';
+import {
+  getFieldDescription,
+  getFieldDescriptionZh,
+  getFieldOptionLabel,
+  getFieldTitle,
+  getFieldTitleZh,
+} from '../../utils/systemConfigI18n';
 import type { UiLanguage, UiTextKey } from '../../i18n/uiText';
 import { cn } from '../../utils/cn';
 import { SettingsHelpButton } from './SettingsHelpButton';
@@ -240,10 +246,15 @@ export const SettingsField: React.FC<SettingsFieldProps> = ({
   const fallbackTitle = schema?.title ?? item.key;
   const title = language === 'zh'
     ? getFieldTitleZh(localizationKey, getFieldTitleZh(item.key, fallbackTitle))
-    : fallbackTitle;
+    : language === 'ko'
+      ? getFieldTitle(localizationKey, getFieldTitle(item.key, fallbackTitle, 'ko'), 'ko')
+      : fallbackTitle;
   const description = language === 'en'
     ? helpContent?.summary ?? schema?.description ?? ''
-    : getFieldDescriptionZh(localizationKey, getFieldDescriptionZh(item.key, schema?.description));
+    : language === 'ko'
+      ? helpContent?.summary
+        || getFieldDescription(localizationKey, getFieldDescription(item.key, schema?.description, 'ko'), 'ko')
+      : getFieldDescriptionZh(localizationKey, getFieldDescriptionZh(item.key, schema?.description));
   const hasError = issues.some((issue) => issue.severity === 'error');
   const [isPasswordEditable, setIsPasswordEditable] = useState(false);
   const controlId = `setting-${item.key}`;

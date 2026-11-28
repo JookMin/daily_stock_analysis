@@ -1,13 +1,13 @@
-# FXMacroData 宏观数据工具
+# FXMacroData 거시경제 데이터 도구
 
-股票分析与聊天 Agent 的工具注册表已接入 FXMacroData。USD 数据目录、最近 90 天的指标历史与发布日历可免费使用，无需密钥、账户或信用卡。
+주식 분석 및 채팅 Agent의 도구 레지스트리에 FXMacroData가 연동되어 있습니다. USD 데이터 카탈로그, 최근 90일간의 지표 이력과 발표 캘린더는 키, 계정, 신용카드 없이 무료로 사용할 수 있습니다.
 
-如需可选的授权数据，在运行应用的环境中配置 `FXMACRODATA_API_KEY`；使用 GitHub Actions 定时分析时，将其保存为仓库 Secret `FXMACRODATA_API_KEY`，`00-daily-analysis.yml` 会把它映射到分析步骤环境。密钥不会进入工具参数、模型上下文或响应。启用 Agent 模式后，可查询 `fxmacrodata_data_catalogue`（`currency=USD`）、`fxmacrodata_indicator_history`（`currency=USD, indicator=policy_rate`）及 `fxmacrodata_release_calendar`。
+선택 사항인 인증 데이터가 필요하면 애플리케이션을 실행하는 환경에 `FXMACRODATA_API_KEY`를 설정하세요. GitHub Actions로 정기 분석을 실행하는 경우 이를 저장소 Secret `FXMACRODATA_API_KEY`로 저장하면 `00-daily-analysis.yml`이 분석 단계 환경으로 매핑합니다. 키는 도구 파라미터, 모델 컨텍스트 또는 응답에 포함되지 않습니다. Agent 모드를 활성화하면 `fxmacrodata_data_catalogue`(`currency=USD`), `fxmacrodata_indicator_history`(`currency=USD, indicator=policy_rate`) 및 `fxmacrodata_release_calendar`를 조회할 수 있습니다.
 
-多 Agent 模式下，情报 Agent 的原生工具允许列表提供固定客户端 v0.1.0 快照中的全部 72 个操作；风险和组合 Agent 提供与发布、宏观及跨市场风险相关的操作。各专业 Agent 仍遵守原有的工具访问限制。Codex App Server 聊天后端已移除；FXMacroData 继续通过默认聊天后端和报告 Agent 使用。
+멀티 Agent 모드에서는 정보(인텔리전스) Agent의 네이티브 도구 허용 목록이 고정 클라이언트 v0.1.0 스냅샷의 72개 작업 전체를 제공하며, 리스크 및 포트폴리오 Agent는 발표, 거시경제 및 교차 시장 리스크와 관련된 작업을 제공합니다. 각 전문 Agent는 여전히 기존의 도구 접근 제한을 따릅니다. Codex App Server 채팅 백엔드는 제거되었으며, FXMacroData는 기본 채팅 백엔드와 리포트 Agent를 통해 계속 사용됩니다.
 
-集成保留公开 API 原始数据、发布时间、来源及推定时间标记。`records` 是用于展示的附加视图。市场共识、官方预测和 FXMacroData 生成的预测保持区分。数据不可用时返回明确状态，不填入模拟数据。
+연동은 공개 API의 원본 데이터, 발표 시각, 출처 및 추정 시각 표시를 그대로 유지합니다. `records`는 표시용 부가 뷰입니다. 시장 컨센서스, 공식 전망과 FXMacroData가 생성한 예측은 서로 구분하여 유지합니다. 데이터를 사용할 수 없을 때는 명확한 상태를 반환하며, 모의 데이터를 채워 넣지 않습니다.
 
-固定客户端 v0.1.0 内置快照中的 23 个 REST 操作及 49 个 MCP 工具的操作表、参数、安装及测试说明见 [English guide](FXMACRODATA_EN.md)。这两份文档同步介绍相同功能；完整操作名称保持英文。
+고정 클라이언트 v0.1.0 내장 스냅샷의 23개 REST 작업 및 49개 MCP 도구에 대한 작업 표, 파라미터, 설치 및 테스트 안내는 [English guide](FXMACRODATA_EN.md)를 참고하세요. 두 문서는 동일한 기능을 함께 설명하며, 전체 작업 이름은 영어로 유지합니다.
 
-[FXMacroData](https://fxmacrodata.com/?utm_source=github&utm_medium=referral&utm_campaign=open_source_integrations&utm_content=daily_stock_analysis_readme) · [API 文档](https://fxmacrodata.com/documentation/reference?utm_source=github&utm_medium=referral&utm_campaign=open_source_integrations&utm_content=daily_stock_analysis_docs)
+[FXMacroData](https://fxmacrodata.com/?utm_source=github&utm_medium=referral&utm_campaign=open_source_integrations&utm_content=daily_stock_analysis_readme) · [API 문서](https://fxmacrodata.com/documentation/reference?utm_source=github&utm_medium=referral&utm_campaign=open_source_integrations&utm_content=daily_stock_analysis_docs)

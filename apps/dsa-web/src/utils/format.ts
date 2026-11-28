@@ -1,3 +1,4 @@
+import { getUiLocale } from '../i18n/pickText';
 import type { UiLanguage } from '../i18n/uiText';
 import { getUiLanguageStorage, normalizeUiLanguage, UI_LANGUAGE_STORAGE_KEY } from './uiLanguage';
 
@@ -31,6 +32,9 @@ export function resolveActiveUiLanguage(language?: UiLanguage): UiLanguage {
     if (docLang.startsWith('zh')) {
       return 'zh';
     }
+    if (docLang.startsWith('ko')) {
+      return 'ko';
+    }
   }
   const storage = getUiLanguageStorage();
   if (storage) {
@@ -51,7 +55,7 @@ export const formatDateTime = (value?: string | null, language?: UiLanguage): st
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  const locale = resolveActiveUiLanguage(language) === 'en' ? 'en-US' : 'zh-CN';
+  const locale = getUiLocale(resolveActiveUiLanguage(language));
   return new Intl.DateTimeFormat(locale, {
     year: 'numeric',
     month: '2-digit',
@@ -66,7 +70,7 @@ export const formatShortDateTime = (value?: string | null, language?: UiLanguage
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  const locale = resolveActiveUiLanguage(language) === 'en' ? 'en-US' : 'zh-CN';
+  const locale = getUiLocale(resolveActiveUiLanguage(language));
   return new Intl.DateTimeFormat(locale, {
     month: '2-digit',
     day: '2-digit',
@@ -80,7 +84,7 @@ export const formatDate = (value?: string, language?: UiLanguage): string => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  const locale = resolveActiveUiLanguage(language) === 'en' ? 'en-US' : 'zh-CN';
+  const locale = getUiLocale(resolveActiveUiLanguage(language));
   return new Intl.DateTimeFormat(locale, {
     year: 'numeric',
     month: '2-digit',
@@ -146,6 +150,13 @@ const REPORT_TYPE_LABELS: Record<UiLanguage, Record<string, string>> = {
     full: 'Full',
     brief: 'Brief',
     market_review: 'Market Review',
+  },
+  ko: {
+    simple: '일반',
+    detailed: '표준',
+    full: '전체',
+    brief: '간략',
+    market_review: '시장 리뷰',
   },
 };
 

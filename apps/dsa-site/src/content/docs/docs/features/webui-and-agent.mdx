@@ -1,43 +1,43 @@
 ---
-title: "WebUI 工作台与 Agent 策略问股"
-description: "了解 DSA React Web 工作台、历史决策看板、策略问股、选股、回测、持仓风控与实时告警页面。"
+title: "WebUI 워크벤치와 Agent 전략 종목 질의"
+description: "DSA React Web 워크벤치, 과거 의사결정 보드, 전략 종목 질의, 종목 스크리닝, 백테스트, 보유 포지션 리스크 관리, 실시간 알림 페이지를 소개합니다."
 ---
 
-DSA 内置基于 FastAPI + React 的可视化工作台（同时作为 Electron 桌面客户端内核），把每日分析、策略问股、历史复盘与系统配置收拢到统一入口。
+DSA에는 FastAPI + React 기반의 시각화 워크벤치(Electron 데스크톱 클라이언트의 핵심이기도 함)가 내장되어 있으며, 일일 분석, 전략 종목 질의, 과거 장 마감 리뷰, 시스템 설정을 하나의 진입점으로 모읍니다.
 
-## 启动 Web 工作台
+## Web 워크벤치 시작
 
 ```bash
-# 运行一次分析并保持 Web 服务运行
+# 분석을 한 번 실행하고 Web 서비스를 계속 실행
 python main.py --serve
 
-# 仅启动 Web 服务与后台任务（默认 http://127.0.0.1:8000）
+# Web 서비스와 백그라운드 작업만 시작(기본값 http://127.0.0.1:8000)
 python main.py --serve-only
 ```
 
-## 核心工作台页面
+## 핵심 워크벤치 페이지
 
-| 页面路由 | 功能模块 | 说明 |
+| 페이지 경로 | 기능 모듈 | 설명 |
 | --- | --- | --- |
-| `/` | **分析首页** | 提交单股或批量任务、查看实时进度、阅读决策仪表盘与近 60 日价格点位图 |
-| `/chat` | **Agent 策略问股** | 基于 20 种内置策略或自定义 YAML 策略对单只标的发起多轮追问 |
-| `/decision-signals` | **决策信号池** | 汇总 AI 建议池、过滤强买/观望/风控信号并联动告警 |
-| `/screening` | **智能选股** | 全市场多因子与热点扫描，输出可解释的候选股清单 |
-| `/portfolio` | **持仓与风控** | 管理持仓台账、市场暴露、币种暴露及风险旗标 |
-| `/backtest` | **回测验证** | 按 T+N 验证历史报告方向准确率与模拟收益 |
-| `/alerts` | **实时告警** | 配置价格突破、MA 穿插、MACD/RSI 阈值触发规则 |
-| `/settings` | **可视化配置** | 在线修改 `.env` 配置、支持草稿保护与渠道测试 |
+| `/` | **분석 홈** | 단일 종목 또는 일괄 작업 제출, 실시간 진행 상황 확인, 의사결정 대시보드와 최근 60일 가격 포인트 차트 열람 |
+| `/chat` | **Agent 전략 종목 질의** | 20종 내장 전략 또는 맞춤 YAML 전략을 기반으로 단일 종목에 대해 다회차 후속 질문 |
+| `/decision-signals` | **의사결정 신호 풀** | AI 제안 풀을 취합하고 강력 매수/관망/리스크 관리 신호를 필터링하며 알림과 연동 |
+| `/screening` | **지능형 종목 스크리닝** | 전체 시장 멀티 팩터 및 테마 스캔으로 설명 가능한 후보 종목 목록 출력 |
+| `/portfolio` | **보유 포지션과 리스크 관리** | 보유 포지션 장부, 시장 익스포저, 통화 익스포저 및 리스크 플래그 관리 |
+| `/backtest` | **백테스트 검증** | T+N 기준으로 과거 리포트의 방향 정확도와 모의 수익 검증 |
+| `/alerts` | **실시간 알림** | 가격 돌파, MA 교차, MACD/RSI 임계값 트리거 규칙 설정 |
+| `/settings` | **시각화 설정** | `.env` 설정을 온라인으로 수정, 초안 보호와 채널 테스트 지원 |
 
-## Agent 策略问股能力
+## Agent 전략 종목 질의 기능
 
-在配置具备 **Agent 工具调用能力的模型路由**（`LITELLM_CONFIG`、`LLM_CHANNELS` 配合 `AGENT_LITELLM_MODEL` / `LITELLM_MODEL`，或传统 `GEMINI_API_KEY` / `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `DEEPSEEK_API_KEY`）后即可使用 `/chat`（如需显式关闭可设置 `AGENT_MODE=false`）：
+**Agent 도구 호출 기능을 갖춘 모델 라우팅**(`LITELLM_CONFIG`, `LLM_CHANNELS`와 `AGENT_LITELLM_MODEL` / `LITELLM_MODEL` 조합, 또는 기존 방식의 `GEMINI_API_KEY` / `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `DEEPSEEK_API_KEY`)을 설정하면 `/chat`을 사용할 수 있습니다(명시적으로 끄려면 `AGENT_MODE=false`로 설정):
 
-- 支持均线金叉、缠论结构、波浪理论、多头趋势、量化因子、热点题材、事件驱动、成长质量、预期重估等 **20 种内置策略**；
-- Agent 可在对话过程中按需调用实时行情、K 线指标、财经新闻与风险上下文；
-- 支持会话导出、发送到通知渠道以及后台异步执行，也可在 `AGENT_DEBATE_ENABLED=true` 时启用多空辩论与风控审查。
+- 이동평균선 골든크로스, 전론(缠论) 구조, 파동 이론, 상승 추세, 퀀트 팩터, 인기 테마, 이벤트 드리븐, 성장 품질, 기대 재평가 등 **20종 내장 전략**을 지원합니다.
+- Agent는 대화 중 필요에 따라 실시간 시세, K선 지표, 금융 뉴스, 리스크 컨텍스트를 호출할 수 있습니다.
+- 세션 내보내기, 알림 채널로 전송, 백그라운드 비동기 실행을 지원하며, `AGENT_DEBATE_ENABLED=true`일 때 강세/약세 토론과 리스크 관리 검토를 활성화할 수도 있습니다.
 
-:::note[仅配置本地 Hermes 渠道时的限制]
-如果环境中只配置了保留渠道 `LLM_CHANNELS=hermes`（本机 Hermes HTTP Generation），普通分析可正常工作，但 Agent `/chat` 不会回退至旧模型并会判定 Agent 后端不可用（请求返回 `400`），需额外配置支持工具调用的 Agent 模型路由后方可问股。详情见 [LLM 大模型配置指南](/docs/configuration/llm-guide/)。
+:::note[로컬 Hermes 채널만 설정한 경우의 제한]
+환경에 예약 채널 `LLM_CHANNELS=hermes`(로컬 Hermes HTTP Generation)만 설정되어 있으면 일반 분석은 정상적으로 동작하지만, Agent `/chat`은 이전 모델로 폴백하지 않고 Agent 백엔드를 사용할 수 없다고 판정합니다(요청이 `400` 반환). 종목 질의를 하려면 도구 호출을 지원하는 Agent 모델 라우팅을 추가로 설정해야 합니다. 자세한 내용은 [LLM 대형 모델 설정 가이드](/docs/configuration/llm-guide/)를 참고하세요.
 :::
 
-更多策略编写细节请参考 [Agent 20 种内置策略与自定义 Skill](/docs/features/strategies/)。
+전략 작성에 대한 자세한 내용은 [Agent 20종 내장 전략과 맞춤 Skill](/docs/features/strategies/)을 참고하세요.

@@ -3,6 +3,7 @@ import { useMemo, useId } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Badge, StatusDot } from '../common';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
+import type { UiLanguage } from '../../i18n/uiText';
 import type { RunFlowEdge, RunFlowLane, RunFlowNode, RunFlowStatus } from '../../types/runFlow';
 import {
   compactText,
@@ -156,16 +157,27 @@ const EN_EDGE_LABEL_OVERRIDES: Record<string, string> = {
   '通知': 'Notify',
 };
 
+const KO_EDGE_LABEL_OVERRIDES: Record<string, string> = {
+  '降级': '폴백',
+  '重试': '재시도',
+  '生成': '생성',
+  '保存': '저장',
+  '通知': '알림',
+};
+
 const getEdgeLabel = (
   label: string | null | undefined,
   t: RunFlowT,
-  language: 'zh' | 'en',
+  language: UiLanguage,
 ): string | null => {
   if (!label) return null;
   if (label === '调用') return t('runFlow.edgeLabel.invoke');
   if (label === '详情') return t('runFlow.edgeLabel.details');
   if (language === 'en' && Object.hasOwn(EN_EDGE_LABEL_OVERRIDES, label)) {
     return EN_EDGE_LABEL_OVERRIDES[label];
+  }
+  if (language === 'ko' && Object.hasOwn(KO_EDGE_LABEL_OVERRIDES, label)) {
+    return KO_EDGE_LABEL_OVERRIDES[label];
   }
   return label;
 };

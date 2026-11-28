@@ -1,12 +1,12 @@
 # Image Extract Prompt (Vision LLM)
 
-本文档记录 `src/services/image_stock_extractor.py` 中 `EXTRACT_PROMPT` 的完整内容，便于 PR 审查时评估指令效果。
+이 문서는 `src/services/image_stock_extractor.py`의 `EXTRACT_PROMPT` 전체 내용을 기록하여, PR 리뷰 시 지시문의 효과를 평가할 수 있도록 합니다.
 
-**当修改 EXTRACT_PROMPT 时**：请同步更新此文件，并在 PR 描述中展示完整变更（before/after），以便审查者评估针对 code+name+confidence 提取的优化程度。
+**EXTRACT_PROMPT를 수정할 때**: 이 파일도 함께 업데이트하고, PR 설명에 전체 변경 사항(before/after)을 보여 주어 리뷰어가 code+name+confidence 추출에 대한 개선 정도를 평가할 수 있도록 하세요. 아래 Prompt는 프로그램이 Vision LLM에 그대로 전송하는 리터럴이므로 원문(중국어)을 유지합니다.
 
 ---
 
-## 当前 Prompt（完整）
+## 현재 Prompt(전체)
 
 ```
 请分析这张股票市场截图或图片，提取其中所有可见的股票代码及名称。

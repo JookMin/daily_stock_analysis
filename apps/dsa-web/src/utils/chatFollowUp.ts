@@ -5,6 +5,7 @@ import { resolveActiveUiLanguage } from './format';
 import { normalizeStockCode, resolveRegisteredIndexCanonical } from './stockCode';
 import type { RegisteredIndexIdentity } from './stockCode';
 import type { UiLanguage } from '../i18n/uiText';
+import { pickText } from '../i18n/pickText';
 
 export interface ChatFollowUpContext {
   stock_code: string;
@@ -113,9 +114,11 @@ export function buildFollowUpPrompt(
   language?: UiLanguage,
 ): string {
   const displayName = stockName ? `${stockName}(${stockCode})` : stockCode;
-  return resolveActiveUiLanguage(language) === 'en'
-    ? `Please analyze ${displayName} in depth`
-    : `请深入分析 ${displayName}`;
+  return pickText(resolveActiveUiLanguage(language), {
+    zh: `请深入分析 ${displayName}`,
+    en: `Please analyze ${displayName} in depth`,
+    ko: `${displayName}을(를) 심층 분석해 주세요`,
+  });
 }
 
 function reportIdentityKey(code: string, index: ReadonlyArray<RegisteredIndexIdentity>, type?: 'stock' | 'index'): string | null {

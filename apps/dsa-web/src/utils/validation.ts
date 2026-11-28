@@ -1,5 +1,6 @@
 import type { UiLanguage } from '../i18n/uiText';
 import { resolveActiveUiLanguage } from './format';
+import { pickText } from '../i18n/pickText';
 
 interface ValidationResult {
   valid: boolean;
@@ -38,12 +39,12 @@ export const looksLikeStockCode = (value: string): boolean => {
  */
 export const validateStockCode = (value: string, language?: UiLanguage): ValidationResult => {
   const normalized = value.trim().toUpperCase();
-  const isEnglish = resolveActiveUiLanguage(language) === 'en';
+  const activeLanguage = resolveActiveUiLanguage(language);
 
   if (!normalized) {
     return {
       valid: false,
-      message: isEnglish ? 'Please enter a stock code' : '请输入股票代码',
+      message: pickText(activeLanguage, { zh: '请输入股票代码', en: 'Please enter a stock code', ko: '종목 코드를 입력하세요' }),
       normalized,
     };
   }
@@ -52,7 +53,11 @@ export const validateStockCode = (value: string, language?: UiLanguage): Validat
 
   return {
     valid,
-    message: valid ? undefined : (isEnglish ? 'Invalid stock code format' : '股票代码格式不正确'),
+    message: valid ? undefined : pickText(activeLanguage, {
+      zh: '股票代码格式不正确',
+      en: 'Invalid stock code format',
+      ko: '종목 코드 형식이 올바르지 않습니다',
+    }),
     normalized,
   };
 };

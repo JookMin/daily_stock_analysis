@@ -1,126 +1,126 @@
-# 小白客户端安装与配置指南
+# 초보자용 클라이언트 설치 및 설정 가이드
 
-这份文档写给不会代码、只想下载客户端直接用的用户。目标很简单：下载客户端，填一个模型服务密钥（Key），填股票代码，然后生成第一份分析报告。
+이 문서는 코드를 모르고 클라이언트를 내려받아 바로 사용하고 싶은 사용자를 위한 것입니다. 목표는 간단합니다. 클라이언트를 내려받고, 모델 서비스 키(Key) 하나를 입력하고, 종목 코드를 입력한 뒤 첫 번째 분석 리포트를 생성하는 것입니다.
 
-> 本项目生成的是辅助分析报告，不构成投资建议。真实交易请自行判断风险。
+> 이 프로젝트가 생성하는 것은 보조 분석 리포트이며 투자 권유가 아닙니다. 실제 거래의 리스크는 직접 판단하세요.
 
-## 先准备
+## 사전 준비
 
-1. Windows 或 macOS 电脑。
-2. 一个模型服务密钥（Key），可按需选择服务商：
-   - [Modelflare](https://modelflare.dev/sign-up?utm_source=github&utm_campaign=daily_stock_analysis) / [x6.ai](https://console.x6pro.io/register?code=zJ2qSdns)：聚合平台，适合在一个平台切换多种全球主流模型。
-   - 也支持 DeepSeek、Gemini、OpenAI、Anthropic、AIHubMix、Anspire Open 等模型服务，按需选择即可。
-3. 想分析的股票代码，例如 `600519,hk00700,AAPL`。
+1. Windows 또는 macOS 컴퓨터.
+2. 모델 서비스 키(Key) 하나. 필요에 따라 서비스 제공자를 선택할 수 있습니다.
+   - [Modelflare](https://modelflare.dev/sign-up?utm_source=github&utm_campaign=daily_stock_analysis) / [x6.ai](https://console.x6pro.io/register?code=zJ2qSdns): 집계 플랫폼으로, 한 플랫폼에서 여러 글로벌 주요 모델을 전환하며 쓰기에 적합합니다.
+   - DeepSeek, Gemini, OpenAI, Anthropic, AIHubMix, Anspire Open 등 모델 서비스도 지원하므로 필요에 따라 선택하면 됩니다.
+3. 분석하려는 종목 코드. 예: `600519,hk00700,AAPL`.
 
-## 1. 下载客户端
+## 1. 클라이언트 다운로드
 
-打开发布页：
+릴리스 페이지를 엽니다.
 
 <https://github.com/ZhuLinsen/daily_stock_analysis/releases/latest>
 
-在页面下方 `Assets`（附件）里下载：
+페이지 아래쪽 `Assets`(첨부 파일)에서 다운로드합니다.
 
-| 电脑 | 下载哪个 |
+| 컴퓨터 | 다운로드할 파일 |
 | --- | --- |
-| Windows | `daily-stock-analysis-windows-installer-<版本号>.exe` |
-| Windows 不想安装 | `daily-stock-analysis-windows-noinstall-<版本号>.zip` |
-| macOS Apple 芯片 | `daily-stock-analysis-macos-arm64-<版本号>.dmg` |
-| macOS Intel 芯片 | `daily-stock-analysis-macos-x64-<版本号>.dmg` |
+| Windows | `daily-stock-analysis-windows-installer-<버전 번호>.exe` |
+| Windows, 설치 없이 사용 | `daily-stock-analysis-windows-noinstall-<버전 번호>.zip` |
+| macOS Apple 칩 | `daily-stock-analysis-macos-arm64-<버전 번호>.dmg` |
+| macOS Intel 칩 | `daily-stock-analysis-macos-x64-<버전 번호>.dmg` |
 
-不用下载 `latest.yml`、`*.blockmap`，它们不是客户端安装包。
+`latest.yml`, `*.blockmap`은 클라이언트 설치 패키지가 아니므로 다운로드할 필요가 없습니다.
 
-不知道 Mac 是哪种芯片：点击左上角苹果图标 -> 关于本机，看到 M1/M2/M3/M4 就选 `arm64`，看到 Intel 就选 `x64`。
+Mac의 칩 종류를 모른다면: 왼쪽 위 Apple 아이콘 -> 이 Mac에 관하여를 클릭하고, M1/M2/M3/M4가 보이면 `arm64`를, Intel이 보이면 `x64`를 선택하세요.
 
-## 2. 安装并打开
+## 2. 설치 및 실행
 
-- Windows 安装包：双击 `.exe`，按提示安装，安装目录用默认位置即可。
-- Windows 免安装包：解压 `.zip`，双击 `Daily Stock Analysis.exe`。
-- macOS：双击 `.dmg`，把应用拖到 `Applications`。当前 DMG 未经 Apple Developer 签名和公证，Gatekeeper 仍可能阻止启动；仅对 GitHub Releases 官方附件尝试在“隐私与安全性”中允许打开，完整限制与排查方式见 `docs/desktop-package.md`。
+- Windows 설치 패키지: `.exe`를 더블 클릭하고 안내에 따라 설치합니다. 설치 디렉터리는 기본 위치를 사용하면 됩니다.
+- Windows 무설치 패키지: `.zip`의 압축을 풀고 `Daily Stock Analysis.exe`를 더블 클릭합니다.
+- macOS: `.dmg`를 더블 클릭하고 애플리케이션을 `Applications`로 드래그합니다. 현재 DMG는 Apple Developer 서명 및 공증을 거치지 않았으므로 Gatekeeper가 여전히 실행을 막을 수 있습니다. GitHub Releases 공식 첨부 파일에 한해 "개인정보 보호 및 보안"에서 열기를 허용해 보세요. 전체 제한 사항과 문제 해결 방법은 `docs/desktop-package.md`를 참고하세요.
 
-macOS 用户升级前建议先在客户端设置里导出一次配置备份。
+macOS 사용자는 업그레이드하기 전에 클라이언트 설정에서 설정 백업을 한 번 내보내 두는 것을 권장합니다.
 
-## 3. 配置 AI 模型
+## 3. AI 모델 설정
 
-打开客户端，进入：
+클라이언트를 열고 다음으로 이동합니다.
 
-`系统设置 -> AI 模型`
+`系统设置 -> AI 模型` (시스템 설정 -> AI 모델)
 
-只选下面一个方案即可。
+아래 방안 중 하나만 선택하면 됩니다.
 
-> 重要：每次改完设置后，都要点击页面上的保存按钮；看到保存成功提示后，再切换页面或回到首页。
+> 중요: 설정을 변경할 때마다 페이지의 저장 버튼을 클릭해야 합니다. 저장 성공 안내가 보인 후에 페이지를 전환하거나 홈으로 돌아가세요.
 
-### 方案 A：Modelflare（或 x6.ai 等聚合平台）
+### 방안 A: Modelflare(또는 x6.ai 등 집계 플랫폼)
 
-1. 在所选平台（如 [Modelflare](https://modelflare.dev/sign-up?utm_source=github&utm_campaign=daily_stock_analysis) 或 [x6.ai](https://console.x6pro.io/register?code=zJ2qSdns)）注册 / 登录后创建 API Key。
-2. 回到客户端，在快速添加渠道里选择对应模板（如 `Modelflare（聚合平台）` 或 `x6.ai（聚合平台）`）。
-3. 粘贴 API Key。
-4. 模型名选择控制台里已开通的模型（或点「获取模型」选择）；不确定就先选控制台推荐模型。
-5. 点击保存；看到保存成功后，再点击测试连接。
+1. 선택한 플랫폼(예: [Modelflare](https://modelflare.dev/sign-up?utm_source=github&utm_campaign=daily_stock_analysis) 또는 [x6.ai](https://console.x6pro.io/register?code=zJ2qSdns))에 가입 / 로그인한 후 API Key를 생성합니다.
+2. 클라이언트로 돌아와 빠른 채널 추가에서 해당 템플릿을 선택합니다(예: `Modelflare（聚合平台）` 또는 `x6.ai（聚合平台）`, "聚合平台"은 집계 플랫폼이라는 뜻).
+3. API Key를 붙여 넣습니다.
+4. 모델명은 콘솔에서 이미 활성화된 모델을 선택합니다(또는 「获取模型」(모델 가져오기)을 클릭하여 선택). 잘 모르겠다면 먼저 콘솔의 추천 모델을 선택하세요.
+5. 저장을 클릭하고, 저장 성공이 보이면 연결 테스트를 클릭합니다.
 
-### 可选方案：AIHubMix / Anspire Open
+### 선택 방안: AIHubMix / Anspire Open
 
-1. [AIHubMix](https://inferera.com/?aff=CfMq)：在快速添加渠道里选择 `AIHubmix（聚合平台）`，粘贴 API Key 并选择账号已开通的模型，保存后点击测试连接。
-2. [Anspire Open](https://open.anspire.cn/dsa?share_code=QFBC0FYC)：在快速添加渠道里选择 `Anspire Open`，粘贴 API Key 并选择账号已开通的模型，保存后点击测试连接。
+1. [AIHubMix](https://inferera.com/?aff=CfMq): 빠른 채널 추가에서 `AIHubmix（聚合平台）`를 선택하고, API Key를 붙여 넣은 뒤 계정에서 활성화된 모델을 선택하고, 저장 후 연결 테스트를 클릭합니다.
+2. [Anspire Open](https://open.anspire.cn/dsa?share_code=QFBC0FYC): 빠른 채널 추가에서 `Anspire Open`을 선택하고, API Key를 붙여 넣은 뒤 계정에서 활성화된 모델을 선택하고, 저장 후 연결 테스트를 클릭합니다.
 
-看到测试成功，就继续下一步。
+테스트 성공이 보이면 다음 단계로 진행합니다.
 
-## 4. 填写自选股
+## 4. 관심 종목 입력
 
-进入：
+다음으로 이동합니다.
 
-`系统设置 -> 基础设置`
+`系统设置 -> 基础设置` (시스템 설정 -> 기본 설정)
 
-找到 `自选股列表`，填写：
+`自选股列表`(관심 종목 목록)을 찾아 다음과 같이 입력합니다.
 
 `600519,hk00700,AAPL`
 
-多个股票用英文逗号隔开。常见写法：
+여러 종목은 영문 쉼표로 구분합니다. 일반적인 작성법:
 
-- A 股：`600519`、`300750`、`000001`
-- 港股：`hk00700`、`hk09988`
-- 美股：`AAPL`、`TSLA`、`NVDA`
+- A주: `600519`, `300750`, `000001`
+- 홍콩 주식: `hk00700`, `hk09988`
+- 미국 주식: `AAPL`, `TSLA`, `NVDA`
 
-填完点击保存，看到保存成功后再回首页。
+입력한 후 저장을 클릭하고, 저장 성공이 보이면 홈으로 돌아갑니다.
 
-## 5. 建议配置新闻源
+## 5. 뉴스 소스 설정 권장
 
-新闻源不是必填，但建议配置。它会影响近期新闻、公告、事件驱动、热点题材和风险提示。
+뉴스 소스는 필수는 아니지만 설정을 권장합니다. 최근 뉴스, 공시, 이벤트 드리븐, 핫이슈 테마 및 리스크 안내에 영향을 줍니다.
 
-进入：
+다음으로 이동합니다.
 
-`系统设置 -> 数据源`
+`系统设置 -> 数据源` (시스템 설정 -> 데이터 소스)
 
-按你的模型服务选择：
+사용하는 모델 서비스에 따라 선택합니다.
 
-1. 常规模型服务：建议再申请 [SerpAPI](https://serpapi.com/github-daily-stock-analysis) 或 [Tavily](https://tavily.com/) 的 Key，填到 `SerpAPI API Keys` 或 `Tavily API Keys`，保存成功后即可。
-2. 如使用 Anspire：也可填入 `Anspire API Keys` 作为搜索源之一。
+1. 일반 모델 서비스: [SerpAPI](https://serpapi.com/github-daily-stock-analysis) 또는 [Tavily](https://tavily.com/)의 Key를 추가로 신청하여 `SerpAPI API Keys` 또는 `Tavily API Keys`에 입력하고 저장에 성공하면 됩니다.
+2. Anspire를 사용하는 경우: `Anspire API Keys`를 검색 소스 중 하나로 입력할 수도 있습니다.
 
-想先试用也可以跳过新闻源，客户端仍然能生成基础分析。
+먼저 체험해 보고 싶다면 뉴스 소스를 건너뛰어도 되며, 클라이언트는 여전히 기본 분석을 생성할 수 있습니다.
 
-## 6. 开始分析
+## 6. 분석 시작
 
-回到首页：
+홈으로 돌아가서:
 
-1. 输入股票代码，例如 `600519`。
-2. 点击分析。
-3. 等任务从排队、分析中变成分析完成。
-4. 在历史记录里查看报告。
+1. 종목 코드를 입력합니다. 예: `600519`.
+2. 분석을 클릭합니다.
+3. 작업이 대기 중, 분석 중에서 분석 완료로 바뀔 때까지 기다립니다.
+4. 기록에서 리포트를 확인합니다.
 
-## 常见问题
+## 자주 묻는 질문
 
-### 下载页面里文件很多，该下哪个？
+### 다운로드 페이지에 파일이 많은데 어떤 것을 받아야 하나요?
 
-普通 Windows 用户下载 `.exe` 安装包。不要下载 `latest.yml` 或 `*.blockmap`。
+일반 Windows 사용자는 `.exe` 설치 패키지를 다운로드하세요. `latest.yml`이나 `*.blockmap`은 다운로드하지 마세요.
 
-### API Key 填了还是不能用？
+### API Key를 입력했는데도 사용할 수 없나요?
 
-检查这几项：
+다음 항목을 확인하세요.
 
-1. Key 是否复制完整，没有多余空格。
-2. 平台账号是否有余额或额度。
-3. 当前模型是否已开通。
-4. 测试连接里是否提示模型不存在、权限不足或余额不足。
+1. Key를 빠짐없이 복사했는지, 불필요한 공백이 없는지.
+2. 플랫폼 계정에 잔액이나 한도가 있는지.
+3. 현재 모델이 활성화되어 있는지.
+4. 연결 테스트에서 모델이 존재하지 않음, 권한 부족 또는 잔액 부족 안내가 표시되는지.
 
-### 配置乱了怎么办？
+### 설정이 엉망이 되면 어떻게 하나요?
 
-在客户端设置里导出配置备份。出问题时可以导入之前的备份，或者只保留这三项重新配置：AI 模型、自选股、新闻源。
+클라이언트 설정에서 설정 백업을 내보내 두세요. 문제가 생기면 이전 백업을 가져오거나, AI 모델, 관심 종목, 뉴스 소스 세 가지만 남기고 다시 설정할 수 있습니다.

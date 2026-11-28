@@ -1,40 +1,40 @@
 ---
-title: "最小环境变量配置"
-description: "跑通 DSA 只需要股票池与一个 AI Key，其余通知、数据源和告警按需增量开启。"
+title: "최소 환경 변수 설정"
+description: "DSA를 실행하는 데는 종목 풀과 AI Key 하나만 있으면 되며, 나머지 알림, 데이터 소스, 알림 규칙은 필요에 따라 점진적으로 켭니다."
 ---
 
-DSA 遵循**“零配置可试跑，按需增量增强”**原则。默认已内置 AkShare、Baostock、YFinance 等免费行情源，首次跑通只需关注以下三组核心变量。
+DSA는 **“설정 없이도 시험 실행 가능, 필요에 따라 점진적으로 강화”** 원칙을 따릅니다. AkShare, Baostock, YFinance 등 무료 시세 소스가 기본 내장되어 있으므로, 처음 실행할 때는 다음 세 그룹의 핵심 변수만 신경 쓰면 됩니다.
 
-## 1. 必配核心（仅 2 项）
+## 1. 필수 핵심 설정(2개만)
 
-| 变量名 | 说明 | 示例 |
+| 변수명 | 설명 | 예시 |
 | --- | --- | --- |
-| `STOCK_LIST` | 自选股列表，逗号分隔，支持 A/H/US/JP/KR/TW | `600519,hk00700,AAPL,7203.T,005930.KS,2330.TW` |
-| **AI 模型 Key（任选其一）** | 支持 Gemini / DeepSeek / Claude / OpenAI 兼容网关 / 本地 Ollama | `GEMINI_API_KEY=...` 或 `DEEPSEEK_API_KEY=...` |
+| `STOCK_LIST` | 관심 종목 목록, 쉼표로 구분, A/H/US/JP/KR/TW 지원 | `600519,hk00700,AAPL,7203.T,005930.KS,2330.TW` |
+| **AI 모델 Key(택 1)** | Gemini / DeepSeek / Claude / OpenAI 호환 게이트웨이 / 로컬 Ollama 지원 | `GEMINI_API_KEY=...` 또는 `DEEPSEEK_API_KEY=...` |
 
-:::tip[DeepSeek 与 OpenAI 兼容接口补充]
-- **DeepSeek 官方接口**：直接配置 `DEEPSEEK_API_KEY=...`（系统默认使用 `deepseek/deepseek-flash`，旧别名 `deepseek/deepseek-v4-flash` 仅保留临时兼容），或配合渠道模式显式指定 `deepseek-flash` / `deepseek-v4-pro`（显式配置 `LITELLM_MODEL` 时需写 `deepseek/deepseek-flash` / `deepseek/deepseek-v4-pro`）。
-- **第三方 OpenAI 兼容网关**：同时设置 `OPENAI_API_KEY`、`OPENAI_BASE_URL`（通常需以 `/v1` 结尾）与 `LITELLM_MODEL=openai/<模型名>`（或 `OPENAI_MODEL`）。
+:::tip[DeepSeek 및 OpenAI 호환 인터페이스 보충 설명]
+- **DeepSeek 공식 인터페이스**: `DEEPSEEK_API_KEY=...`를 바로 설정하거나(시스템 기본값은 `deepseek/deepseek-flash`이며, 이전 별칭 `deepseek/deepseek-v4-flash`는 임시 호환용으로만 유지), 채널 모드와 함께 `deepseek-flash` / `deepseek-v4-pro`를 명시적으로 지정합니다(`LITELLM_MODEL`을 명시적으로 설정할 때는 `deepseek/deepseek-flash` / `deepseek/deepseek-v4-pro`로 작성해야 함).
+- **서드파티 OpenAI 호환 게이트웨이**: `OPENAI_API_KEY`, `OPENAI_BASE_URL`(보통 `/v1`로 끝나야 함)과 `LITELLM_MODEL=openai/<모델명>`(또는 `OPENAI_MODEL`)을 함께 설정합니다.
 
-更多渠道与多模型路由写法见 [LLM 大模型配置指南](/docs/configuration/llm-guide/) 与 [LLM 服务商配置参考](/docs/configuration/llm-providers/)。
+더 많은 채널과 다중 모델 라우팅 작성법은 [LLM 대형 모델 설정 가이드](/docs/configuration/llm-guide/)와 [LLM 서비스 제공자 설정 참고](/docs/configuration/llm-providers/)를 참고하세요.
 :::
 
-## 2. 推荐增强项（显著提升稳定性与资讯质量）
+## 2. 권장 강화 항목(안정성과 정보 품질을 크게 향상)
 
-| 类别 | 变量名 | 作用 |
+| 분류 | 변수명 | 역할 |
 | --- | --- | --- |
-| **新闻搜索（强烈推荐）** | `SERPAPI_API_KEYS` / `TAVILY_API_KEYS` / `BOCHA_API_KEYS` | 补充最新财经新闻、公告与舆情上下文 |
-| **A 股 / ETF 稳定行情** | `TICKPLUS_API_KEY` 或 `TUSHARE_TOKEN` | 规避免费源高峰限流，提升日 K 与实时行情稳定性 |
-| **港美股增强行情** | `LONGBRIDGE_OAUTH_CLIENT_ID` 等 | 补齐港美股量比、换手率、PE 等高阶指标 |
+| **뉴스 검색(강력 추천)** | `SERPAPI_API_KEYS` / `TAVILY_API_KEYS` / `BOCHA_API_KEYS` | 최신 금융 뉴스, 공시, 여론 컨텍스트 보충 |
+| **A주 / ETF 안정 시세** | `TICKPLUS_API_KEY` 또는 `TUSHARE_TOKEN` | 무료 소스의 피크 시간대 속도 제한을 피하고 일봉 K선과 실시간 시세 안정성 향상 |
+| **홍콩·미국 주식 강화 시세** | `LONGBRIDGE_OAUTH_CLIENT_ID` 등 | 홍콩·미국 주식의 거래량 비율, 회전율, PE 등 고급 지표 보완 |
 
-## 3. 通知推送渠道（按需填写）
+## 3. 알림 푸시 채널(필요 시 입력)
 
-只看本地报告或 WebUI 时可以不配；需要每日定时推送时任选其一即可：
+로컬 리포트나 WebUI만 볼 때는 설정하지 않아도 됩니다. 매일 정기 푸시가 필요하면 하나만 선택하면 됩니다:
 
-- **企业微信**：`WECHAT_WEBHOOK_URL`
-- **飞书**：`FEISHU_WEBHOOK_URL`（支持可选签名与关键词）
-- **Telegram**：`TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`
-- **Discord / Slack**：`DISCORD_WEBHOOK_URL` / `SLACK_BOT_TOKEN` + `SLACK_CHANNEL_ID`
-- **邮件**：`EMAIL_SENDER` + `EMAIL_PASSWORD`
+- **WeCom(企业微信)**: `WECHAT_WEBHOOK_URL`
+- **Feishu(飞书)**: `FEISHU_WEBHOOK_URL`(선택적 서명 및 키워드 지원)
+- **Telegram**: `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`
+- **Discord / Slack**: `DISCORD_WEBHOOK_URL` / `SLACK_BOT_TOKEN` + `SLACK_CHANNEL_ID`
+- **이메일**: `EMAIL_SENDER` + `EMAIL_PASSWORD`
 
-完整渠道列表及签名校验详见 [通知渠道配置基线](/docs/configuration/notifications/) 与 [完整配置与部署大全](/docs/reference/full-guide/)。
+전체 채널 목록과 서명 검증은 [알림 채널 설정 기준](/docs/configuration/notifications/)과 [전체 설정 및 배포 가이드](/docs/reference/full-guide/)를 참고하세요.

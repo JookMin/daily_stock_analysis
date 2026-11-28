@@ -1,3 +1,4 @@
+import { pickText } from '../i18n/pickText';
 import type { UiLanguage } from '../i18n/uiText';
 import { type LocalizableSkill, resolveMessageSkillLabels } from '../locales/strategyText';
 import type { Message } from '../stores/agentChatStore';
@@ -34,6 +35,14 @@ const CHAT_EXPORT_TEXT: Record<UiLanguage, {
     userHeading: '## User',
     assistantHeading: '## AI',
     filenamePrefix: 'ask-ai-session',
+  },
+  ko: {
+    locale: 'ko-KR',
+    title: '# AI 종목 질문 세션',
+    generatedAt: '생성 시간',
+    userHeading: '## 사용자',
+    assistantHeading: '## AI',
+    filenamePrefix: 'AI-종목-질문-세션',
   },
 };
 
@@ -80,7 +89,7 @@ export function formatSessionAsMarkdown(
       ? []
       : resolveMessageSkillLabels(msg, resolvedLanguage, options?.skills);
     if (msg.role === 'assistant' && localizedSkills.length > 0) {
-      const delimiter = compact ? ',' : resolvedLanguage === 'en' ? ', ' : '、';
+      const delimiter = compact ? ',' : pickText(resolvedLanguage, { zh: '、', en: ', ', ko: ', ' });
       lines.push(`${heading} (${localizedSkills.join(delimiter)})`);
     } else {
       lines.push(heading);

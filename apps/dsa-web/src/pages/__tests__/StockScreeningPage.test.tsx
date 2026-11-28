@@ -174,6 +174,7 @@ describe('StockScreeningPage', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Stock Screening');
     expect(screen.getByRole('button', { name: 'Run screening' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Switch UI language' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: '中文' }));
     expect(screen.getByRole('button', { name: '开启选股' })).toBeEnabled();
     expect(getScreeningStatus).toHaveBeenCalledTimes(1);
     localStorage.removeItem('dsa.uiLanguage');
@@ -222,6 +223,7 @@ describe('StockScreeningPage', () => {
       fireEvent.mouseLeave(zhLink.parentElement!);
 
       fireEvent.click(screen.getByRole('button', { name: /切换界面语言|Switch UI language/ }));
+      fireEvent.click(screen.getByRole('menuitemradio', { name: 'English' }));
       const enLink = await screen.findByRole('link', {
         name: 'AlphaSift Daily Picks: open multi-market daily stock screener (opens in a new tab)',
       });

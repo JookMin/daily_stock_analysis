@@ -1,40 +1,40 @@
 ---
-title: "选择运行方式（快速开始）"
-description: "对比桌面客户端、GitHub Actions、Docker 与本地 Python 四种运行方式，5 分钟生成首份报告。"
+title: "실행 방식 선택(빠른 시작)"
+description: "데스크톱 클라이언트, GitHub Actions, Docker, 로컬 Python 네 가지 실행 방식을 비교하고 5분 안에 첫 리포트를 생성합니다."
 ---
 
 import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 
-DSA 支持 4 种主流运行方式。你可以根据是否需要图形界面、是否拥有云服务器、以及日常使用习惯选择其一。
+DSA는 4가지 주요 실행 방식을 지원합니다. 그래픽 인터페이스 필요 여부, 클라우드 서버 보유 여부, 평소 사용 습관에 따라 하나를 선택할 수 있습니다.
 
-## 1. 四种运行方式对比
+## 1. 네 가지 실행 방식 비교
 
-| 运行方式 | 适合人群 | 部署成本 | 包含 WebUI / 问股 | 推荐程度 |
+| 실행 방식 | 적합한 사용자 | 배포 비용 | WebUI / 종목 질의 포함 | 추천도 |
 | --- | --- | --- | --- | --- |
-| **桌面客户端** | 非技术用户、日常桌面看板 | 下载即用，无需 Python | 内置完整工作台 | 零门槛首选 |
-| **GitHub Actions** | 只希望每日定时收通知推送 | 零服务器、免费额度运行 | 仅通知 + Actions 日志 | 定时推送首选 |
-| **Docker Compose** | NAS / 云服务器 7×24 托管 | 一条命令拉起服务端 | 完整 WebUI + REST API | 自托管首选 |
-| **本地 Python CLI** | 开发者调试模型、数据源与回测 | Python 3.10+ 虚拟环境 | `--serve` 按需启动 | 二次开发首选 |
+| **데스크톱 클라이언트** | 비기술 사용자, 일상적인 데스크톱 대시보드 | 다운로드 후 바로 사용, Python 불필요 | 전체 워크벤치 내장 | 진입 장벽 없는 최우선 선택 |
+| **GitHub Actions** | 매일 정해진 시간에 알림 푸시만 받고 싶은 사용자 | 서버 불필요, 무료 할당량으로 실행 | 알림 + Actions 로그만 | 정기 푸시 최우선 선택 |
+| **Docker Compose** | NAS / 클라우드 서버 7×24 호스팅 | 명령 한 줄로 서버 구동 | 전체 WebUI + REST API | 셀프 호스팅 최우선 선택 |
+| **로컬 Python CLI** | 모델, 데이터 소스, 백테스트를 디버깅하는 개발자 | Python 3.10+ 가상 환경 | `--serve`로 필요 시 시작 | 2차 개발 최우선 선택 |
 
-## 2. 按场景 5 分钟跑通
+## 2. 시나리오별 5분 만에 실행하기
 
 <Tabs>
-  <TabItem label="桌面客户端 (0 代码)">
+  <TabItem label="데스크톱 클라이언트 (코드 0줄)">
     <Steps>
-      1. 前往 [GitHub Releases](https://github.com/ZhuLinsen/daily_stock_analysis/releases) 下载对应系统的安装包（Windows `.exe` / macOS `.dmg`）。
-      2. 启动客户端，进入左侧 **设置** 页，填入至少一个 AI 模型 Key（如 Gemini、DeepSeek、OpenAI 兼容接口）以及 `STOCK_LIST`（例如 `600519,hk00700,AAPL`）。
-      3. 回到首页点击 **立即分析**，即可实时查看决策仪表盘、狙击点位与情绪评分。
+      1. [GitHub Releases](https://github.com/ZhuLinsen/daily_stock_analysis/releases)에서 사용하는 시스템에 맞는 설치 패키지(Windows `.exe` / macOS `.dmg`)를 다운로드합니다.
+      2. 클라이언트를 실행하고 왼쪽 **설정** 페이지로 이동하여 AI 모델 Key(예: Gemini, DeepSeek, OpenAI 호환 인터페이스)를 하나 이상 입력하고 `STOCK_LIST`(예: `600519,hk00700,AAPL`)를 입력합니다.
+      3. 홈으로 돌아가 **즉시 분석**을 클릭하면 의사결정 대시보드, 저격 포인트, 심리 점수를 실시간으로 확인할 수 있습니다.
     </Steps>
-    详细图文说明见 [小白桌面客户端安装与配置](/docs/getting-started/beginner-client/)。
+    그림이 포함된 자세한 설명은 [초보자용 데스크톱 클라이언트 설치 및 설정](/docs/getting-started/beginner-client/)을 참고하세요.
   </TabItem>
 
-  <TabItem label="GitHub Actions (零服务器)">
+  <TabItem label="GitHub Actions (서버 불필요)">
     <Steps>
-      1. 点击 [主仓库](https://github.com/ZhuLinsen/daily_stock_analysis) 右上角 **Fork** 到自己的账号。
-      2. 打开 Fork 仓库的 `Settings → Secrets and variables → Actions`，添加 `GEMINI_API_KEY`（或 `OPENAI_API_KEY`）、`STOCK_LIST` 和至少一个通知 Secret（如 `WECHAT_WEBHOOK_URL`）。
-      3. 在 **Actions** 标签页启用 Workflows，点击 `每日股票分析 → Run workflow` 完成首次验证。
+      1. [메인 저장소](https://github.com/ZhuLinsen/daily_stock_analysis) 오른쪽 상단의 **Fork**를 클릭하여 자신의 계정으로 포크합니다.
+      2. 포크한 저장소의 `Settings → Secrets and variables → Actions`를 열고 `GEMINI_API_KEY`(또는 `OPENAI_API_KEY`), `STOCK_LIST`, 그리고 알림 Secret(예: `WECHAT_WEBHOOK_URL`)을 하나 이상 추가합니다.
+      3. **Actions** 탭에서 Workflows를 활성화하고 `每日股票分析 → Run workflow`를 클릭하여 첫 검증을 완료합니다.
     </Steps>
-    完整参数与定时策略见 [GitHub Actions 零成本部署](/docs/deployment/github-actions/)。
+    전체 파라미터와 정기 실행 전략은 [GitHub Actions 무비용 배포](/docs/deployment/github-actions/)를 참고하세요.
   </TabItem>
 
   <TabItem label="Docker Compose">
@@ -42,13 +42,13 @@ DSA 支持 4 种主流运行方式。你可以根据是否需要图形界面、�
     git clone https://github.com/ZhuLinsen/daily_stock_analysis.git
     cd daily_stock_analysis
     cp .env.example .env
-    # 编辑 .env：填写 STOCK_LIST 与 AI API Key
+    # .env 편집: STOCK_LIST와 AI API Key 입력
     docker-compose -f ./docker/docker-compose.yml up -d server
     ```
-    启动后访问 `http://127.0.0.1:8000` 即可打开 WebUI；更多生产参数见 [Docker 与服务器部署指南](/docs/deployment/docker/)。
+    시작 후 `http://127.0.0.1:8000`에 접속하면 WebUI를 열 수 있습니다. 더 많은 운영 환경 파라미터는 [Docker 및 서버 배포 가이드](/docs/deployment/docker/)를 참고하세요.
   </TabItem>
 
-  <TabItem label="本地 Python CLI">
+  <TabItem label="로컬 Python CLI">
     ```bash
     git clone https://github.com/ZhuLinsen/daily_stock_analysis.git
     cd daily_stock_analysis
@@ -56,19 +56,19 @@ DSA 支持 4 种主流运行方式。你可以根据是否需要图形界面、�
     pip install -r requirements.txt
     cp .env.example .env
 
-    # 关键：打开并编辑 .env，至少填写 STOCK_LIST 与 1 个 AI 模型 Key（如 GEMINI_API_KEY / DEEPSEEK_API_KEY）
-    # 离线自检环境、模型密钥与数据源就绪度
+    # 핵심: .env를 열어 편집하고, 최소한 STOCK_LIST와 AI 모델 Key 1개(예: GEMINI_API_KEY / DEEPSEEK_API_KEY)를 입력
+    # 환경, 모델 키, 데이터 소스 준비 상태를 오프라인으로 자체 점검
     python main.py --doctor
 
-    # 立即分析指定股票并开启本地 Web 工作台
+    # 지정한 종목을 즉시 분석하고 로컬 Web 워크벤치 시작
     python main.py --stocks 600519,hk00700,AAPL --serve
     ```
-    请先对照 [最小环境变量](/docs/getting-started/env-config/) 与 [LLM 大模型配置指南](/docs/configuration/llm-guide/) 填好模型密钥再触发分析；更多命令行参数见 [本地运行与诊断](/docs/deployment/local/)。
+    분석을 실행하기 전에 [최소 환경 변수](/docs/getting-started/env-config/)와 [LLM 대형 모델 설정 가이드](/docs/configuration/llm-guide/)를 참고하여 모델 키를 먼저 입력하세요. 더 많은 명령줄 인자는 [로컬 실행 및 진단](/docs/deployment/local/)을 참고하세요.
   </TabItem>
 </Tabs>
 
-## 3. 下一步建议
+## 3. 다음 단계 제안
 
-- 了解需要填哪些最核心配置：[最小环境变量](/docs/getting-started/env-config/)
-- 提升 A 股 / 港美股行情稳定性：[数据源稳定性与降级策略](/docs/configuration/data-sources/)
-- 接入更多大模型路由与本地 Ollama：[LLM 大模型配置指南](/docs/configuration/llm-guide/)
+- 가장 핵심적으로 입력해야 할 설정 알아보기: [최소 환경 변수](/docs/getting-started/env-config/)
+- A주 / 홍콩·미국 주식 시세 안정성 향상: [데이터 소스 안정성과 성능 저하 전략](/docs/configuration/data-sources/)
+- 더 많은 대형 모델 라우팅과 로컬 Ollama 연동: [LLM 대형 모델 설정 가이드](/docs/configuration/llm-guide/)

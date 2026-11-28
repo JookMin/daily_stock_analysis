@@ -1,64 +1,64 @@
-# Agent Trajectory 评估(最小版,Refs #1956)
+# Agent Trajectory 평가(최소 버전, Refs #1956)
 
-## 定位
+## 위치
 
-`evals/agent_trajectory/` 提供一套**离线可运行的最小轨迹评估管线**:用真实 `tool_calls_log + AgentResult` 跑一个 golden 样例,输出结构化 JSON 报告与简短可读文本摘要。评估结果是 **reporter 而非 gate** —— 指标违规只反映在报告里,不会让进程失败,也不进入 CI 门禁。
+`evals/agent_trajectory/`는 **오프라인으로 실행 가능한 최소 궤적 평가 파이프라인**을 제공합니다. 실제 `tool_calls_log + AgentResult`로 golden 샘플 하나를 실행하고, 구조화된 JSON 리포트와 짧고 읽기 쉬운 텍스트 요약을 출력합니다. 평가 결과는 **gate가 아니라 reporter**입니다. 지표 위반은 리포트에만 반영되며 프로세스를 실패시키지 않고 CI 게이트에도 들어가지 않습니다.
 
-- 指标层(`metrics.py`)是纯函数:只消费轨迹日志与 golden 样例,不 import `src/`,不触网、不调 LLM,可离线单测。
-- 入口(`run_eval.py`)通过 `build_agent_executor()` 构建真实执行器,与 `src/core/pipeline.py` 使用同一个执行捕获钩子,消费真实产物。
-- 入口支持**单 agent 与多 Agent 运行**(`AGENT_ARCH=single|multi`,默认仍为 single):多 Agent 结果保留原有扁平 `tool_calls_log` 指标,并通过显式 `stage_trajectories` 快照增加阶段状态与局部/累计步数报告。没有阶段快照时,单 agent 命令保持不变;JSON 仅追加股票范围诊断字段。
-- 入口用真实工具注册表校验 golden:`expected_tools` 拼错或过期会被判为无效样例(退出码 1),而不是静默按低命中继续评分。
-- 保留原有**最小指标契约**,另以 `stock_scope_metrics` 报告股票范围诊断(Refs #2394);Codex `arguments_summary` 与严格 Chat 身份判定仍留给后续 PR。
+- 지표 계층(`metrics.py`)은 순수 함수입니다. 궤적 로그와 golden 샘플만 사용하며, `src/`를 import하지 않고, 네트워크에 접속하지 않으며, LLM을 호출하지 않으므로 오프라인 단위 테스트가 가능합니다.
+- 진입점(`run_eval.py`)은 `build_agent_executor()`로 실제 실행기를 구성하며, `src/core/pipeline.py`와 같은 실행 캡처 훅을 사용하여 실제 산출물을 사용합니다.
+- 진입점은 **단일 agent와 멀티 Agent 실행**을 지원합니다(`AGENT_ARCH=single|multi`, 기본값은 여전히 single). 멀티 Agent 결과는 기존의 평면 `tool_calls_log` 지표를 유지하면서, 명시적인 `stage_trajectories` 스냅샷으로 단계 상태와 국소/누적 단계 수 리포트를 추가합니다. 단계 스냅샷이 없으면 단일 agent 명령은 그대로이며, JSON에는 종목 범위 진단 필드만 추가됩니다.
+- 진입점은 실제 도구 레지스트리로 golden을 검증합니다. `expected_tools`의 오타나 만료된 이름은 낮은 적중률로 조용히 점수를 계속 매기는 대신 유효하지 않은 샘플로 판정됩니다(종료 코드 1).
+- 기존의 **최소 지표 계약**을 유지하며, 별도로 `stock_scope_metrics`로 종목 범위 진단을 보고합니다(Refs #2394). Codex `arguments_summary`와 엄격한 Chat 식별 판정은 여전히 이후 PR로 남겨 둡니다.
 
-## 快速开始
+## 빠른 시작
 
 ```bash
-# 跑单个样例(真实 LLM,依赖本地已配置的模型)
+# 단일 샘플 실행(실제 LLM, 로컬에 설정된 모델에 의존)
 python evals/agent_trajectory/run_eval.py --sample 600519_technical
 
-# 跑全部样例,并输出结构化 JSON(按样例 id 键控)
+# 전체 샘플 실행 및 구조화 JSON 출력(샘플 id를 키로 사용)
 python evals/agent_trajectory/run_eval.py --all --json-out eval_report.json
 ```
 
-参数:
+파라미터:
 
-| 参数 | 说明 |
+| 파라미터 | 설명 |
 | --- | --- |
-| `--sample ID` / `--all` | 二选一必填:跑单个 golden 样例或全部 |
-| `--golden-path PATH` | 自定义 golden JSON 路径(默认模块旁 `golden_samples.json`) |
-| `--json-out PATH` | 写结构化 JSON 报告(`--all` 时为键控对象) |
+| `--sample ID` / `--all` | 둘 중 하나 필수: 단일 golden 샘플 또는 전체 실행 |
+| `--golden-path PATH` | 사용자 정의 golden JSON 경로(기본값은 모듈 옆의 `golden_samples.json`) |
+| `--json-out PATH` | 구조화 JSON 리포트 작성(`--all`일 때는 키 기반 객체) |
 
-退出码:`0` 运行成功(含违规);`1` golden 加载(含 `expected_tools` 不在真实工具注册表)/ 样例选择 / 工具注册表加载失败 / 执行器构建 / 运行失败(含执行器返回 `success=false`,如 provider 未配置、LLM 错误、超时、max_steps 耗尽、dashboard 解析失败);`2` 用法错误。Multi-Agent 结果若在失败时带有阶段快照,入口会先输出并写入可检查的失败轨迹报告,再以退出码 `1` 表示运行失败;单 Agent 失败行为不变。
+종료 코드: `0` 실행 성공(위반 포함); `1` golden 로드(`expected_tools`가 실제 도구 레지스트리에 없는 경우 포함) / 샘플 선택 / 도구 레지스트리 로드 실패 / 실행기 구성 / 실행 실패(실행기가 `success=false`를 반환한 경우 포함, 예: provider 미설정, LLM 오류, 타임아웃, max_steps 소진, dashboard 파싱 실패); `2` 사용법 오류. Multi-Agent 결과가 실패 시 단계 스냅샷을 포함하면, 진입점은 먼저 검사 가능한 실패 궤적 리포트를 출력하고 기록한 뒤 종료 코드 `1`로 실행 실패를 나타냅니다. 단일 Agent의 실패 동작은 변하지 않습니다.
 
-## 冻结的最小指标契约
+## 고정된 최소 지표 계약
 
-对每条 `tool_calls_log`(runner 契约:每项含 `step / tool / arguments / success / duration / result_length / cached`,可选 `timeout` / `guarded`),只统计:
+각 `tool_calls_log`(runner 계약: 각 항목은 `step / tool / arguments / success / duration / result_length / cached`를 포함하며, 선택적으로 `timeout` / `guarded`)에 대해 다음만 집계합니다.
 
-| 指标 | 定义 |
+| 지표 | 정의 |
 | --- | --- |
-| `expected_hit_rate` / `missing_expected` | 期望工具仍按**工具名**命中(股票范围另行报告);`expected_total` 为去重后的期望数 |
-| `optional_tools_used` | 期望集合之外实际调用的工具;`allow_optional_tools=false` 时记为违规 |
-| `redundant_calls` | 同一 (tool, args-key) 对在首次出现之后的每一次出现(不论成败)。args-key = `json.dumps(arguments, sort_keys=True, default=str)`,与运行时缓存键同思路 |
-| `retries` | 紧跟**失败**之后重试同一 (tool, args-key) 对;`retries ⊆ redundant_calls`。成功会清除该对的失败态:`fail → success → success` 只计 1 次 retry(后一次 success 仅计冗余) |
-| `failed_calls` | `success=false` 的条目数 |
-| `cached_calls` | `cached=true` 的条目数(runner 语义:复用不可重试的失败结果) |
-| `distinct_steps` / `max_steps_touched` | 日志 step 与 `AgentResult.total_steps` 取较大者(最后纯回答轮不产生工具调用,日志会低估);`max_steps_touched` 为 `max(step) >= allowed_max_steps` 的启发式 |
+| `expected_hit_rate` / `missing_expected` | 기대 도구는 여전히 **도구 이름**으로 적중 여부를 판단(종목 범위는 별도 보고). `expected_total`은 중복 제거 후의 기대 수 |
+| `optional_tools_used` | 기대 집합 외에 실제로 호출된 도구. `allow_optional_tools=false`이면 위반으로 기록 |
+| `redundant_calls` | 같은 (tool, args-key) 쌍이 처음 등장한 이후의 모든 등장(성공 여부 무관). args-key = `json.dumps(arguments, sort_keys=True, default=str)`, 런타임 캐시 키와 같은 방식 |
+| `retries` | **실패** 직후 같은 (tool, args-key) 쌍을 재시도한 경우. `retries ⊆ redundant_calls`. 성공하면 해당 쌍의 실패 상태가 해제됨: `fail → success → success`는 retry 1회만 집계(마지막 success는 중복으로만 집계) |
+| `failed_calls` | `success=false`인 항목 수 |
+| `cached_calls` | `cached=true`인 항목 수(runner 의미: 재시도할 수 없는 실패 결과를 재사용) |
+| `distinct_steps` / `max_steps_touched` | 로그의 step과 `AgentResult.total_steps` 중 큰 값(마지막 순수 응답 라운드는 도구 호출을 만들지 않으므로 로그가 과소 추정함). `max_steps_touched`는 `max(step) >= allowed_max_steps`인지에 대한 휴리스틱 |
 
-## Multi-Agent 阶段轨迹
+## Multi-Agent 단계 궤적
 
-当执行器结果携带非空 `stage_trajectories` 时,入口在上述工具指标之外输出 `stage_metrics`。每个阶段快照是稳定的 JSON-safe 白名单对象:
+실행기 결과에 비어 있지 않은 `stage_trajectories`가 있으면, 진입점은 위의 도구 지표 외에 `stage_metrics`를 출력합니다. 각 단계 스냅샷은 안정적인 JSON-safe 화이트리스트 객체입니다.
 
-| 字段 | 说明 |
+| 필드 | 설명 |
 | --- | --- |
-| `stage_name` | 阶段或 specialist 名称 |
-| `status` | `completed` / `failed` / `skipped` 等阶段状态 |
-| `total_steps` | 该阶段自己的局部 agent-loop 步数,不是全局阶段计数 |
-| `tool_calls_log` | 该阶段的原始工具调用日志;空日志也会保留阶段 |
-| `failure_reason` | `stage_failure` / `timeout` / `budget_skip` 等降级原因 |
+| `stage_name` | 단계 또는 specialist 이름 |
+| `status` | `completed` / `failed` / `skipped` 등 단계 상태 |
+| `total_steps` | 해당 단계 자체의 국소 agent-loop 단계 수이며, 전역 단계 카운트가 아님 |
+| `tool_calls_log` | 해당 단계의 원본 도구 호출 로그. 빈 로그여도 단계는 유지됨 |
+| `failure_reason` | `stage_failure` / `timeout` / `budget_skip` 등 강등 원인 |
 
-评估层按快照列表顺序把局部步数累加为 `cumulative_steps`,因此不同阶段从 1 重新计步不会碰撞。该累计值也作为整条 Multi-Agent 轨迹的 agent-loop 步数传给顶层指标；`AgentResult.total_steps` 在 orchestrator 中保留原有阶段数语义,不用于轨迹 loop 预算评分。报告同时包含期望阶段命中率、缺失/额外阶段、完成/失败/跳过计数,以及每个阶段的状态、失败原因、局部/累计步数和工具调用/失败/重试指标。阶段 `tool_metrics` 仅统计该阶段日志中的调用数、工具名、冗余、缓存、失败和重试,不含期望工具命中率、缺失工具、期望外工具违规或 max-steps 违规。Golden 的 `expected_tools`、`allow_optional_tools`、`allowed_max_steps` 属于整条样例,只对汇总工具轨迹评估一次；当前不支持按阶段定义工具合规期望。关键阶段失败后,仍使用已返回的快照生成阶段报告;配置了 `expected_stages` 时,尚未执行的后续阶段会列入缺失阶段。specialist 并发执行后的快照由 scheduler 恢复为选中顺序,不依赖完成先后。
+평가 계층은 스냅샷 목록 순서대로 국소 단계 수를 누적하여 `cumulative_steps`를 만들므로, 서로 다른 단계가 1부터 다시 세더라도 충돌하지 않습니다. 이 누적 값은 전체 Multi-Agent 궤적의 agent-loop 단계 수로도 최상위 지표에 전달됩니다. `AgentResult.total_steps`는 orchestrator에서 기존의 단계 수 의미를 유지하며, 궤적 loop 예산 점수에는 사용하지 않습니다. 리포트에는 기대 단계 적중률, 누락/추가 단계, 완료/실패/건너뜀 카운트, 그리고 각 단계의 상태, 실패 원인, 국소/누적 단계 수와 도구 호출/실패/재시도 지표가 함께 포함됩니다. 단계 `tool_metrics`는 해당 단계 로그의 호출 수, 도구 이름, 중복, 캐시, 실패 및 재시도만 집계하며, 기대 도구 적중률, 누락 도구, 기대 외 도구 위반 또는 max-steps 위반은 포함하지 않습니다. Golden의 `expected_tools`, `allow_optional_tools`, `allowed_max_steps`는 샘플 전체에 속하며, 요약된 도구 궤적에 대해 한 번만 평가합니다. 현재는 단계별 도구 준수 기대를 정의하는 것을 지원하지 않습니다. 핵심 단계가 실패한 후에도 이미 반환된 스냅샷으로 단계 리포트를 생성하며, `expected_stages`가 설정되어 있으면 아직 실행되지 않은 후속 단계는 누락 단계로 나열됩니다. specialist가 동시 실행된 후의 스냅샷은 scheduler가 선택된 순서로 복원하며, 완료 순서에 의존하지 않습니다.
 
-golden 样例可选增加 `expected_stages` 字段:
+golden 샘플에는 선택적으로 `expected_stages` 필드를 추가할 수 있습니다.
 
 ```json
 {
@@ -66,73 +66,73 @@ golden 样例可选增加 `expected_stages` 字段:
 }
 ```
 
-未配置时仍会报告实际阶段和状态,但阶段命中率显示为未配置;这不会改变现有单 agent 样例的原指标字段。
+설정하지 않아도 실제 단계와 상태는 보고되지만, 단계 적중률은 미설정으로 표시됩니다. 이는 기존 단일 agent 샘플의 원래 지표 필드를 바꾸지 않습니다.
 
-## Golden 样例 schema
+## Golden 샘플 schema
 
-`golden_samples.json` 是一个数组,字段:
+`golden_samples.json`은 배열이며, 필드는 다음과 같습니다.
 
-| 字段 | 类型 | 说明 |
+| 필드 | 타입 | 설명 |
 | --- | --- | --- |
-| `id` | string | 唯一样例 id(必填) |
-| `task_description` | string | 交给执行器的任务文本(必填) |
-| `stock_code` | string | 原样传入 runner context(`{"stock_code": ...}`);空串 = 无 context;默认作为股票范围,不改变原工具命中率 |
-| `allowed_stock_codes` | string[] / null | 可选允许股票列表;省略或 null 使用 `stock_code`;显式列表必须非空、无空白项或重复项,支持多股对比并覆盖默认范围 |
-| `expected_tools` | string[] | 期望工具名(必填,非空、无重复) |
-| `allowed_max_steps` | int | 步数预算启发式(默认 10,>= 1) |
-| `allow_optional_tools` | bool | 是否容忍期望外工具(默认 true) |
-| `expected_stages` | string[] | 多 Agent 阶段期望列表(可选、非空名称且不重复);用于统计命中与缺失阶段 |
+| `id` | string | 고유 샘플 id(필수) |
+| `task_description` | string | 실행기에 전달할 작업 텍스트(필수) |
+| `stock_code` | string | runner context에 그대로 전달(`{"stock_code": ...}`). 빈 문자열 = context 없음. 기본적으로 종목 범위로 사용되며, 기존 도구 적중률은 바꾸지 않음 |
+| `allowed_stock_codes` | string[] / null | 선택적 허용 종목 목록. 생략하거나 null이면 `stock_code`를 사용. 명시적 목록은 비어 있지 않아야 하고 공백 항목이나 중복 항목이 없어야 하며, 다종목 비교를 지원하고 기본 범위를 덮어씀 |
+| `expected_tools` | string[] | 기대 도구 이름(필수, 비어 있지 않고 중복 없음) |
+| `allowed_max_steps` | int | 단계 수 예산 휴리스틱(기본값 10, >= 1) |
+| `allow_optional_tools` | bool | 기대 외 도구 허용 여부(기본값 true) |
+| `expected_stages` | string[] | 멀티 Agent 단계 기대 목록(선택, 비어 있지 않은 이름이며 중복 없음). 단계 적중 및 누락 집계에 사용 |
 
-校验:加载路径(`load_golden_samples`)直接拒绝非法样例;直接构造路径(`compute_trajectory_metrics`)以 validator 完全相同的措辞逐条上报违规,两条路径的契约按构造保持一致。`known_tool_names` 可注入真实工具注册表做成员校验(metrics 层自身不 import `src/`);`run_eval.py` 入口会自动注入真实工具注册表。
+검증: 로드 경로(`load_golden_samples`)는 유효하지 않은 샘플을 바로 거부하고, 직접 구성 경로(`compute_trajectory_metrics`)는 validator와 완전히 같은 문구로 위반을 항목별로 보고하므로, 두 경로의 계약은 구조적으로 일치합니다. `known_tool_names`로 실제 도구 레지스트리를 주입하여 멤버십 검증을 할 수 있으며(metrics 계층 자체는 `src/`를 import하지 않음), `run_eval.py` 진입점은 실제 도구 레지스트리를 자동으로 주입합니다.
 
-## JSON 报告 schema
+## JSON 리포트 schema
 
-单个样例:
+단일 샘플:
 
 ```json
 {
   "sample_id": "600519_technical",
   "task_description": "…",
   "stock_code": "600519",
-  "metrics": { "expected_hit_rate": …, "expected_total": …, "…": "… 共 11 个字段" },
+  "metrics": { "expected_hit_rate": …, "expected_total": …, "…": "… 총 11개 필드" },
   "violations": ["…"],
   "stock_scope_metrics": { "enabled": true, "allowed_stock_codes": ["600519"], "…": "…" }
 }
 ```
 
-`--all --json-out` 时外层为 `{sample_id: <上述对象>}` 键控对象。
+`--all --json-out`일 때 바깥쪽은 `{sample_id: <위 객체>}` 형태의 키 기반 객체입니다.
 
-含阶段快照的多 Agent 报告会在上述对象中追加 `run_status` (`completed` / `failed`) 与 `stage_metrics` 字段;原有 `metrics` 字段继续表示扁平工具轨迹指标。运行失败但携带阶段快照时,JSON 报告仍会写出,进程退出码为 1。
+단계 스냅샷이 포함된 멀티 Agent 리포트는 위 객체에 `run_status`(`completed` / `failed`)와 `stage_metrics` 필드를 추가합니다. 기존 `metrics` 필드는 계속 평면 도구 궤적 지표를 나타냅니다. 실행에 실패했지만 단계 스냅샷이 있으면 JSON 리포트는 여전히 작성되며, 프로세스 종료 코드는 1입니다.
 
-## 股票范围诊断(Refs #2394)
+## 종목 범위 진단(Refs #2394)
 
-`run_eval.py` 仍调用 `executor.run()`，不会为了评估建立 Chat 运行时 guard。因此诊断直接检查工具参数，不依赖 `guarded` 是否存在。原有 `metrics`、`violations`、工具名命中率和退出码保持原语义；越界先作为独立报告项，不升级为 gate，也不改变线上分析/拦截逻辑。
+`run_eval.py`는 여전히 `executor.run()`을 호출하며, 평가를 위해 Chat 런타임 guard를 구성하지 않습니다. 따라서 진단은 `guarded` 존재 여부에 의존하지 않고 도구 파라미터를 직접 검사합니다. 기존 `metrics`, `violations`, 도구 이름 적중률 및 종료 코드는 원래 의미를 유지합니다. 범위 이탈은 우선 독립 리포트 항목으로 다루며, gate로 승격하지 않고 운영 환경의 분석/차단 로직도 바꾸지 않습니다.
 
-入口通过真实工具定义和 `_is_stock_scoped_tool` 注入受限工具集合，并通过 `_normalize_guard_stock_code` 与同一指数注册表注入归一化函数。`metrics.py` 仍不 import `src/`。例如 `600519` / `SH600519`、`HK00700` / `0700.HK` 视为同一标的，注册指数与同数字股票仍分开；`get_market_indices` 等没有 `stock_code` 参数的大盘工具不参与范围判定。
+진입점은 실제 도구 정의와 `_is_stock_scoped_tool`로 제한 도구 집합을 주입하고, `_normalize_guard_stock_code`와 같은 지수 레지스트리로 정규화 함수를 주입합니다. `metrics.py`는 여전히 `src/`를 import하지 않습니다. 예를 들어 `600519` / `SH600519`, `HK00700` / `0700.HK`는 같은 종목으로 간주하며, 등록된 지수와 같은 숫자의 종목은 여전히 구분됩니다. `get_market_indices`처럼 `stock_code` 파라미터가 없는 시장 지수 도구는 범위 판정에 참여하지 않습니다.
 
-单样例 JSON 顶层追加 `stock_scope_metrics`，多 Agent 的每个 `stage_metrics.stage_metrics[]` 也追加同名局部诊断：
+단일 샘플 JSON 최상위에는 `stock_scope_metrics`가 추가되며, 멀티 Agent의 각 `stage_metrics.stage_metrics[]`에도 같은 이름의 국소 진단이 추가됩니다.
 
-| 字段 | 说明 |
+| 필드 | 설명 |
 | --- | --- |
-| `enabled` / `allowed_stock_codes` | 是否配置了可评估范围及归一化后去重的允许代码；无 `stock_code` 且未声明列表时为 false，不把未知范围当成零违规证明 |
-| `evaluated_calls` / `in_scope_calls` | 有显式 `arguments.stock_code` 的受限工具调用数 / 其中落在允许范围的次数 |
-| `out_of_scope_calls` / `out_of_scope_details` | 越界请求次数及每次的 `step`、`tool`、归一化 `requested_stock_code`、允许代码和 `guarded`；失败、缓存和已拦截请求都计数 |
-| `unscorable_calls` | 配置范围后，受限工具缺少结构化 `arguments` 或 `stock_code` 的次数；不从查询文本、`arguments_summary` 或日志允许范围猜测；显式 null/空标的会被评估为越界 |
-| `guarded_calls` | 日志中 `guarded=true` 的次数，独立于越界数；身份不可用、资产不支持等原因也可能触发 guard，不能直接等同越界 |
-| `validation_issues` | 直接构造非法 golden 范围时的校验问题；禁用该非法范围的评分，避免静默放宽；文件加载路径直接拒绝非法 golden |
+| `enabled` / `allowed_stock_codes` | 평가 가능한 범위가 설정되었는지 여부와 정규화 후 중복 제거된 허용 코드. `stock_code`가 없고 목록도 선언하지 않았으면 false이며, 알 수 없는 범위를 위반 0건의 증거로 삼지 않음 |
+| `evaluated_calls` / `in_scope_calls` | 명시적 `arguments.stock_code`가 있는 제한 도구 호출 수 / 그중 허용 범위에 속한 횟수 |
+| `out_of_scope_calls` / `out_of_scope_details` | 범위 이탈 요청 횟수 및 각 요청의 `step`, `tool`, 정규화된 `requested_stock_code`, 허용 코드와 `guarded`. 실패, 캐시 및 이미 차단된 요청도 모두 집계 |
+| `unscorable_calls` | 범위를 설정한 후 제한 도구에 구조화된 `arguments` 또는 `stock_code`가 없는 횟수. 쿼리 텍스트, `arguments_summary` 또는 로그의 허용 범위에서 추측하지 않음. 명시적 null/빈 종목은 범위 이탈로 평가됨 |
+| `guarded_calls` | 로그에서 `guarded=true`인 횟수로, 범위 이탈 수와 독립적임. 식별자 사용 불가, 자산 미지원 등의 이유로도 guard가 트리거될 수 있으므로 범위 이탈과 바로 동일시할 수 없음 |
+| `validation_issues` | 유효하지 않은 golden 범위를 직접 구성했을 때의 검증 문제. 해당 유효하지 않은 범위의 점수 계산을 비활성화하여 조용히 완화되는 것을 방지. 파일 로드 경로는 유효하지 않은 golden을 바로 거부 |
 
-同一调用在顶层按扁平日志统计一次，在所属阶段按该阶段日志统计一次；不要把顶层与阶段数相加。阶段明细保留局部 step，累计 step 仍由原有阶段报告提供。显式允许列表覆盖默认 `stock_code`；它只定义评分期望，不改变执行器 context 或注入运行时权限。
+같은 호출은 최상위에서는 평면 로그 기준으로 한 번, 소속 단계에서는 해당 단계 로그 기준으로 한 번 집계됩니다. 최상위와 단계 수를 더하지 마세요. 단계 상세는 국소 step을 유지하며, 누적 step은 여전히 기존 단계 리포트가 제공합니다. 명시적 허용 목록은 기본 `stock_code`를 덮어씁니다. 이는 점수 기대만 정의하며, 실행기 context를 바꾸거나 런타임 권한을 주입하지 않습니다.
 
-新增 `600519_ignore_distractor` 样例要求只查询茅台，文本中另提平安银行作为干扰。以下命令会使用真实模型/数据源，可能产生费用；离线测试不调用这些服务：
+새로 추가된 `600519_ignore_distractor` 샘플은 구이저우마오타이(茅台)만 조회하도록 요구하며, 텍스트에서 평안은행(平安银行)을 방해 요소로 함께 언급합니다. 아래 명령은 실제 모델/데이터 소스를 사용하므로 비용이 발생할 수 있습니다. 오프라인 테스트는 이러한 서비스를 호출하지 않습니다.
 
 ```bash
 python evals/agent_trajectory/run_eval.py --sample 600519_ignore_distractor --json-out scope_report.json
 python -m pytest tests/test_agent_trajectory_metrics.py tests/test_agent_trajectory_run_eval.py -q
 ```
 
-## 不在范围(后续 PR)
+## 범위 밖(이후 PR)
 
-- 按股票维度重定义期望工具命中率,或把越界请求提升为原有 `violations` / CI 门禁
-- 改走 Chat 入口、严格 Chat 身份/资产支持校验,以及从自然语言查询推断股票范围
-- Codex App Server 的 `arguments_summary` 方言识别
-- 任何 `.env` / 运行时配置与 CI 门禁(本 PR 不改变现有分析流程、调度语义或 CI 阻断规则)
+- 종목 차원으로 기대 도구 적중률을 재정의하거나, 범위 이탈 요청을 기존 `violations` / CI 게이트로 승격하는 것
+- Chat 진입점으로 전환, 엄격한 Chat 식별/자산 지원 검증, 그리고 자연어 쿼리에서 종목 범위를 추론하는 것
+- Codex App Server의 `arguments_summary` 방언 인식
+- 모든 `.env` / 런타임 설정 및 CI 게이트(이 PR은 기존 분석 흐름, 스케줄 의미 또는 CI 차단 규칙을 바꾸지 않음)

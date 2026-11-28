@@ -1,5 +1,5 @@
 <!--
-For Chinese contributors: 请直接用中文填写。
+For Korean contributors: 한국어로 바로 작성해 주세요.
 For English contributors: please fill in English.
 -->
 
@@ -15,54 +15,54 @@ For English contributors: please fill in English.
 
 ## Background And Problem
 
-描述当前问题现象、触发条件、关联 Issue（`Fixes #xxx` / `Refs #xxx`，无 Issue 时写动机与验收标准）以及根因定位（`path:line`）；如新增配置、开关或独立入口，请说明为何不能直接复用或精简既有能力。
+현재 문제 현상, 트리거 조건, 연관 Issue(`Fixes #xxx` / `Refs #xxx`; Issue가 없으면 동기와 수용 기준을 작성)와 근본 원인 위치(`path:line`)를 설명해 주세요. 설정, 스위치 또는 독립 진입점을 새로 추가하는 경우 기존 기능을 그대로 재사용하거나 간소화할 수 없는 이유를 설명해 주세요.
 
 ## Scope Of Change
 
-按实际 `git diff` 列出改动（区分**新增文件**与**修改的既有运行时文件**，避免描述与实际 diff 不一致）：
+실제 `git diff`에 따라 변경 사항을 나열해 주세요(설명과 실제 diff가 불일치하지 않도록 **신규 파일**과 **수정된 기존 런타임 파일**을 구분):
 
-- 文件总数 / 变更行数：
-- 新增文件：
-- 修改的既有运行时文件：
-- 文档更新（`docs/*`）：
+- 전체 파일 수 / 변경 줄 수:
+- 신규 파일:
+- 수정된 기존 런타임 파일:
+- 문서 업데이트(`docs/*`):
 
 ## Behavior Changes (Before vs After)
 
-| 场景 / 输入 | 改前行为 | 改后行为 | 谁会感知（配置/渠道/页面） |
+| 시나리오 / 입력 | 변경 전 동작 | 변경 후 동작 | 누가 체감하는가(설정/채널/페이지) |
 |---|---|---|---|
 |  |  |  |  |
 
 ## Config / API / UI Impact
 
-- **环境变量 / `.env` 配置变更**（无则写 `无`；有则逐项列键名、默认值、不配置时行为，并确认 `.env.example` / docs / Web 设置页 / Actions 同步情况）：
-- **API / Schema / CLI 变更**（无则写 `无`；有则写字段/参数变化与 Web/Desktop 兼容情况）：
-- **第三方模型 / API 兼容变更**（如涉及，附官方来源链接、锁定依赖兼容窗口、是否改写旧配置；否则写 `不适用`）：
+- **환경 변수 / `.env` 설정 변경**(없으면 `없음`으로 작성; 있으면 키 이름, 기본값, 미설정 시 동작을 항목별로 나열하고 `.env.example` / docs / Web 설정 페이지 / Actions 동기화 상황을 확인):
+- **API / Schema / CLI 변경**(없으면 `없음`으로 작성; 있으면 필드/인자 변화와 Web/Desktop 호환 상황을 작성):
+- **서드파티 모델 / API 호환성 변경**(해당하는 경우 공식 출처 링크, 고정된 의존성 호환 범위, 기존 설정 재작성 여부를 첨부; 그렇지 않으면 `해당 없음`으로 작성):
 
 ## Verification Commands And Results
 
-贴实际执行的命令与关键结果，并与当前 Head CI 保持一致：
+실제로 실행한 명령과 주요 결과를 붙여 넣고, 현재 Head CI와 일치하도록 유지해 주세요:
 
-- 当前 Head CI：`ai-governance: pass/fail` | `backend-gate: pass/fail` | `docker-build: pass/fail/skipped` | `web-gate: pass/fail/skipped`（附链接）
-- 本地验证命令与结果（如有环境差异请注明）：
+- 현재 Head CI: `ai-governance: pass/fail` | `backend-gate: pass/fail` | `docker-build: pass/fail/skipped` | `web-gate: pass/fail/skipped`(링크 첨부)
+- 로컬 검증 명령과 결과(환경 차이가 있으면 명시):
 
 ## Visual Evidence (if applicable)
 
-若修改了报告格式、报告渲染、通知卡片或 Web/Desktop UI 界面，请附受影响页面/报告截图（涉及前后差异优先附前后对比；勿将一次性截图作为仓库文件提交）。无法截图时写明原因与可复现替代证据（如 Playwright 命令与 Actions artifact 链接）。
+리포트 형식, 리포트 렌더링, 알림 카드 또는 Web/Desktop UI 화면을 수정한 경우 영향을 받는 페이지/리포트 스크린샷을 첨부해 주세요(변경 전후 차이가 있으면 전후 비교를 우선 첨부; 일회성 스크린샷을 저장소 파일로 커밋하지 마세요). 스크린샷이 불가능하면 이유와 재현 가능한 대체 증거(예: Playwright 명령과 Actions artifact 링크)를 작성해 주세요.
 
-- 截图 / 产物链接：
+- 스크린샷 / 산출물 링크:
 
 ## Irreversible Changes And Recovery (if applicable)
 
-仅当涉及**数据库/持久化格式变更、运行时配置自动改写/迁移、外部系统状态写入（自选/账本/通知）、或发布策略变化**时，写明旧数据/旧配置如何处理及恢复方式；纯代码变更直接写 `无`。
+**데이터베이스/영속화 형식 변경, 런타임 설정 자동 재작성/마이그레이션, 외부 시스템 상태 기록(관심 종목/장부/알림), 또는 릴리스 정책 변화**가 관련된 경우에만 기존 데이터/기존 설정의 처리 방법과 복구 방법을 작성해 주세요. 순수 코드 변경이면 바로 `없음`으로 작성합니다.
 
 - 
 
 ## EXTRACT_PROMPT Change (if applicable)
 
-若修改了 `src/services/image_stock_extractor.py` 中的 `EXTRACT_PROMPT`，请粘贴完整最新 prompt：
+`src/services/image_stock_extractor.py`의 `EXTRACT_PROMPT`를 수정한 경우 최신 prompt 전문을 붙여 넣어 주세요:
 
 <details>
-<summary>展开 / Expand: Full EXTRACT_PROMPT</summary>
+<summary>펼치기 / Expand: Full EXTRACT_PROMPT</summary>
 
 ```
 (paste full prompt here)
@@ -72,8 +72,8 @@ For English contributors: please fill in English.
 
 ## Checklist
 
-- [ ] PR 描述与实际 `git diff` 完全一致
-- [ ] 已说明行为变化与配置/API/UI/报告/通知影响面
-- [ ] 已提供可复现的验证命令与当前 Head CI 结论
-- [ ] 若修改报告/通知/Web UI，已附截图或可复现替代可视证据，且未将临时截图提交入库
-- [ ] 若涉及用户可见变更，已同步相关 `docs/*.md`
+- [ ] PR 설명이 실제 `git diff`와 완전히 일치함
+- [ ] 동작 변화와 설정/API/UI/리포트/알림 영향 범위를 설명함
+- [ ] 재현 가능한 검증 명령과 현재 Head CI 결과를 제공함
+- [ ] 리포트/알림/Web UI를 수정한 경우 스크린샷 또는 재현 가능한 대체 시각 증거를 첨부했으며, 임시 스크린샷을 저장소에 커밋하지 않음
+- [ ] 사용자에게 보이는 변경이 관련된 경우 관련 `docs/*.md`를 동기화함

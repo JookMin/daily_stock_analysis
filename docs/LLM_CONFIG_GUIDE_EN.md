@@ -237,7 +237,7 @@ Both the client's quick-add registration button and the exclusive registration l
 
 ### Example: x6.ai
 
-Select x6.ai in the Web settings, enter your key, discover models and test the connection. For environment variables and GitHub Actions, use the [x6.ai channel example](llm-providers.md#x6ai-聚合平台); the key alone does not enable an explicit channel.
+Select x6.ai in the Web settings, enter your key, discover models and test the connection. For environment variables and GitHub Actions, use the [x6.ai channel example](llm-providers.md#x6ai-통합-플랫폼); the key alone does not enable an explicit channel.
 
 ### Compatibility example: Anspire Responses API (observed GPT-5.6 model names)
 

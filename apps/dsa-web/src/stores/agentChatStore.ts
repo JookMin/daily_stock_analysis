@@ -10,6 +10,7 @@ import {
   type ParsedApiError,
 } from '../api/error';
 import { resolveActiveUiLanguage } from '../utils/format';
+import { pickText } from '../i18n/pickText';
 import { generateUUID } from '../utils/uuid';
 
 const STORAGE_KEY_SESSION = 'dsa_chat_session_id';
@@ -95,6 +96,7 @@ function getFirstMeaningfulStreamError(...candidates: Array<unknown>): unknown {
 type LocalizedFallback = {
   zh: string;
   en: string;
+  ko: string;
 };
 
 function getStreamFailureError(
@@ -113,7 +115,7 @@ function getStreamFailureError(
     const parsed = getParsedApiError(
       meaningful !== undefined
         ? meaningful
-        : (language === 'en' ? fallbackMessage.en : fallbackMessage.zh),
+        : pickText(language, fallbackMessage),
       language,
     );
     return event.error_code ? { ...parsed, code: event.error_code } : parsed;
@@ -342,8 +344,7 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
       terminalStatus: null,
     });
 
-    const isCurrentlyEnglish = () => resolveActiveUiLanguage() === 'en';
-    const startIsEnglish = isCurrentlyEnglish();
+    const startLanguage = resolveActiveUiLanguage();
     const streamSessionId = payload.session_id || storeSessionId;
     const ownsStream = () => {
       const state = get();
@@ -353,8 +354,8 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
     };
     const skillNames = meta?.skillNames?.length
       ? meta.skillNames
-      : [meta?.skillName ?? (startIsEnglish ? 'General' : '通用')];
-    const skillName = skillNames.join(startIsEnglish ? ', ' : '、');
+      : [meta?.skillName ?? pickText(startLanguage, { zh: '通用', en: 'General', ko: '일반' })];
+    const skillName = skillNames.join(pickText(startLanguage, { zh: '、', en: ', ', ko: ', ' }));
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -387,12 +388,13 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
       let acceptedEvent: StreamAcceptedEvent | null = null;
       const currentProgressSteps: ProgressStep[] = [];
       const protocolError = (message: string) => createLocalizedParsedApiError((language) => {
-        const currentIsEnglish = language === 'en';
         return createParsedApiError({
-          title: currentIsEnglish ? 'Request not accepted' : '请求未被接受',
-          message: currentIsEnglish
-            ? 'The Agent did not acknowledge this message. Keep your input and try again.'
-            : 'Agent 没有确认接收本次问题，请保留当前内容后重试。',
+          title: pickText(language, { zh: '请求未被接受', en: 'Request not accepted', ko: '요청이 접수되지 않았습니다' }),
+          message: pickText(language, {
+            zh: 'Agent 没有确认接收本次问题，请保留当前内容后重试。',
+            en: 'The Agent did not acknowledge this message. Keep your input and try again.',
+            ko: 'Agent가 이번 메시지 수신을 확인하지 않았습니다. 입력 내용을 유지한 채 다시 시도해 주세요.',
+          }),
           rawMessage: message,
           category: 'upstream_network',
         });
@@ -448,7 +450,7 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
           const failureEvent = event as unknown as StreamFailureEvent;
           throw getStreamFailureError(
             failureEvent,
-            { zh: '分析出错', en: 'Analysis error' },
+            { zh: '分析出错', en: 'Analysis error', ko: '분석 오류' },
           );
         }
         if (!acceptedEvent) {
@@ -467,6 +469,7 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
               {
                 zh: '大模型调用出错，请检查 API Key 配置',
                 en: 'LLM call failed; please check your API Key configuration',
+                ko: 'LLM 호출에 실패했습니다. API Key 설정을 확인해 주세요',
               },
             );
           }
@@ -512,12 +515,13 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
 
       if (!receivedDoneEvent && !ac.signal.aborted) {
         throw createLocalizedParsedApiError((language) => {
-          const currentIsEnglish = language === 'en';
           return createParsedApiError({
-            title: currentIsEnglish ? 'Incomplete response' : '回复未完整返回',
-            message: currentIsEnglish
-              ? 'The Agent stream was interrupted before completion. Please try again.'
-              : 'Agent 流式响应在完成前中断，请重试。',
+            title: pickText(language, { zh: '回复未完整返回', en: 'Incomplete response', ko: '응답이 완전히 반환되지 않았습니다' }),
+            message: pickText(language, {
+              zh: 'Agent 流式响应在完成前中断，请重试。',
+              en: 'The Agent stream was interrupted before completion. Please try again.',
+              ko: 'Agent 스트리밍 응답이 완료되기 전에 중단되었습니다. 다시 시도해 주세요.',
+            }),
             rawMessage: 'Agent stream ended before a done event was received.',
             category: 'upstream_network',
           });
@@ -534,7 +538,7 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
             {
               id: (Date.now() + 1).toString(),
               role: 'assistant',
-              content: finalContent || (isCurrentlyEnglish() ? '(No content)' : '（无内容）'),
+              content: finalContent || pickText(resolveActiveUiLanguage(), { zh: '（无内容）', en: '(No content)', ko: '(내용 없음)' }),
               skills: payload.skills,
               skill: payload.skills?.[0],
               skillNames,

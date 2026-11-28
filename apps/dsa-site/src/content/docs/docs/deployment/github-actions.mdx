@@ -1,33 +1,33 @@
 ---
-title: "GitHub Actions 零成本定时部署"
-description: "无需购买服务器，Fork 仓库配置 Secrets 即可在每个交易日 18:00 自动执行分析并推送报告。"
+title: "GitHub Actions 무비용 정기 배포"
+description: "서버를 구매할 필요 없이, 저장소를 Fork하고 Secrets를 설정하면 매 거래일 18:00에 자동으로 분석을 실행하고 리포트를 푸시합니다."
 ---
 
-GitHub Actions 是最轻量、零基础设施成本的运行方式。通过仓库内置的工作流，系统会在每个工作日 **18:00（北京时间）** 自动检查交易日并运行全部分析与通知推送。
+GitHub Actions는 가장 가볍고 인프라 비용이 없는 실행 방식입니다. 저장소에 내장된 워크플로를 통해 시스템은 매 영업일 **18:00(베이징 시간)**에 거래일 여부를 자동으로 확인하고 전체 분석과 알림 푸시를 실행합니다.
 
-## 操作步骤
+## 작업 단계
 
-### 1. Fork 主仓库
+### 1. 메인 저장소 Fork
 
-前往 [ZhuLinsen/daily_stock_analysis](https://github.com/ZhuLinsen/daily_stock_analysis) 点击右上角 **Fork**，将代码复制到你的 GitHub 账号下。
+[ZhuLinsen/daily_stock_analysis](https://github.com/ZhuLinsen/daily_stock_analysis)로 이동하여 오른쪽 상단의 **Fork**를 클릭하고 코드를 자신의 GitHub 계정으로 복사합니다.
 
-### 2. 配置 Repository Secrets / Variables
+### 2. Repository Secrets / Variables 설정
 
-打开你 Fork 后的仓库：`Settings → Secrets and variables → Actions`。
+Fork한 저장소를 엽니다: `Settings → Secrets and variables → Actions`.
 
-**方式 A：单密钥直配（推荐新手，添加到 Secrets）**
+**방식 A: 단일 키 직접 설정(초보자 권장, Secrets에 추가)**
 
-| Secret 名称 | 说明 | 推荐度 |
+| Secret 이름 | 설명 | 추천도 |
 | --- | --- | --- |
-| `MODELFLARE_KEY` | Modelflare 模型网关 Key，后端自动推导默认地址与模型 | 推荐 |
-| `GEMINI_API_KEY` | Google Gemini API Key | 可选 |
-| `DEEPSEEK_API_KEY` | DeepSeek 官方 API Key（默认使用 `deepseek/deepseek-flash`，旧别名 `deepseek-v4-flash` 仅临时兼容） | 可选 |
-| `ANTHROPIC_API_KEY` | Anthropic Claude API Key | 可选 |
-| `OPENAI_API_KEY` | OpenAI / 第三方兼容网关 Key（**必须**同步在 Variables/Secrets 配齐 `OPENAI_BASE_URL` 与 `OPENAI_MODEL` 或 `LITELLM_MODEL`） | 可选 |
+| `MODELFLARE_KEY` | Modelflare 모델 게이트웨이 Key, 백엔드가 기본 주소와 모델을 자동 추론 | 권장 |
+| `GEMINI_API_KEY` | Google Gemini API Key | 선택 |
+| `DEEPSEEK_API_KEY` | DeepSeek 공식 API Key(기본값은 `deepseek/deepseek-flash`, 이전 별칭 `deepseek-v4-flash`는 임시 호환용) | 선택 |
+| `ANTHROPIC_API_KEY` | Anthropic Claude API Key | 선택 |
+| `OPENAI_API_KEY` | OpenAI / 서드파티 호환 게이트웨이 Key(Variables/Secrets에 `OPENAI_BASE_URL`과 `OPENAI_MODEL` 또는 `LITELLM_MODEL`을 **반드시** 함께 설정) | 선택 |
 
-**方式 B：x6.ai 等多字段聚合渠道（需渠道变量 + 密钥配套）**
+**방식 B: x6.ai 등 다중 필드 집계 채널(채널 변수 + 키를 함께 설정해야 함)**
 
-`LLM_X6AI_API_KEY` **不能作为单一 Secret 单独生效**，工作流与配置加载器不会为 x6.ai 自动补齐路由。使用 x6.ai 时，除在 **Secrets** 中配置 `LLM_X6AI_API_KEY`（或 `LLM_X6AI_API_KEYS`）外，还必须在 **Variables** 中显式声明以下全部字段：
+`LLM_X6AI_API_KEY`는 **단일 Secret만으로는 단독으로 적용되지 않으며**, 워크플로와 설정 로더는 x6.ai용 라우팅을 자동으로 보완하지 않습니다. x6.ai를 사용할 때는 **Secrets**에 `LLM_X6AI_API_KEY`(또는 `LLM_X6AI_API_KEYS`)를 설정하는 것 외에도, **Variables**에 다음 필드를 모두 명시적으로 선언해야 합니다:
 
 ```ini
 LLM_CHANNELS=x6ai
@@ -36,20 +36,20 @@ LLM_X6AI_BASE_URL=https://api.x6.ai/v1
 LLM_X6AI_MODELS=openai/anthropic/claude-haiku-5-5-discount
 ```
 
-模型 ID 请以账号控制台查询与测试连接结果为准，更多自定义网关写法见 [LLM 服务商配置参考](/docs/configuration/llm-providers/) 与 [LLM 大模型配置指南](/docs/configuration/llm-guide/)。
+모델 ID는 계정 콘솔 조회 및 연결 테스트 결과를 기준으로 하며, 더 많은 맞춤 게이트웨이 작성법은 [LLM 서비스 제공자 설정 참고](/docs/configuration/llm-providers/)와 [LLM 대형 모델 설정 가이드](/docs/configuration/llm-guide/)를 참고하세요.
 
-**配置自选股与通知渠道：**
+**관심 종목과 알림 채널 설정:**
 
-- `STOCK_LIST`：如 `600519,hk00700,AAPL,7203.T`（可放在 Variables 或 Secrets）
-- 通知渠道（至少配齐一组，注意成对必填）：`WECHAT_WEBHOOK_URL`、`FEISHU_WEBHOOK_URL`、`TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`、`DISCORD_WEBHOOK_URL`、`EMAIL_SENDER` + `EMAIL_PASSWORD`
-- 推荐加配新闻搜索：`SERPAPI_API_KEYS` 或 `ANSPIRE_API_KEYS` / `TAVILY_API_KEYS`
+- `STOCK_LIST`: 예) `600519,hk00700,AAPL,7203.T`(Variables 또는 Secrets에 둘 수 있음)
+- 알림 채널(최소 한 그룹 이상 설정, 쌍으로 필수인 항목에 유의): `WECHAT_WEBHOOK_URL`, `FEISHU_WEBHOOK_URL`, `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`, `DISCORD_WEBHOOK_URL`, `EMAIL_SENDER` + `EMAIL_PASSWORD`
+- 뉴스 검색 추가 설정 권장: `SERPAPI_API_KEYS` 또는 `ANSPIRE_API_KEYS` / `TAVILY_API_KEYS`
 
-### 3. 启用 Actions 并手动测试
+### 3. Actions 활성화 및 수동 테스트
 
-1. 切换到你 Fork 仓库的 **Actions** 标签页，点击 **I understand my workflows, go ahead and enable them**。
-2. 左侧选择 **每日股票分析** 工作流，点击右侧 **Run workflow** 手动试跑一次。
-3. 运行完成后检查工作流日志以及你的企业微信 / 飞书 / 邮箱是否收到报告。
+1. Fork한 저장소의 **Actions** 탭으로 전환하고 **I understand my workflows, go ahead and enable them**을 클릭합니다.
+2. 왼쪽에서 **每日股票分析**(일일 주식 분석) 워크플로를 선택하고 오른쪽의 **Run workflow**를 클릭하여 수동으로 한 번 시험 실행합니다.
+3. 실행이 완료되면 워크플로 로그와 WeCom / Feishu(飞书) / 이메일로 리포트를 받았는지 확인합니다.
 
-:::note[非交易日跳过规则]
-工作流默认按 A / H / US 市场交易日自动过滤休市日；如需在周末或休市日强制跑通测试，可在手动触发 `Run workflow` 时勾选强制运行选项。
+:::note[비거래일 건너뛰기 규칙]
+워크플로는 기본적으로 A / H / US 시장 거래일 기준으로 휴장일을 자동 필터링합니다. 주말이나 휴장일에 강제로 테스트를 실행하려면 `Run workflow`를 수동 트리거할 때 강제 실행 옵션을 선택하세요.
 :::

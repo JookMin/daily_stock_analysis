@@ -43,6 +43,7 @@ import {
 } from '../api/screening';
 import { getParsedApiError, toApiErrorMessage, type ParsedApiError } from '../api/error';
 import { useUiLanguage } from '../contexts/UiLanguageContext';
+import { getUiLocale, pickText } from '../i18n/pickText';
 import type { UiLanguage } from '../i18n/uiText';
 import { SCREENING_TEXT, screeningText, type ScreeningTextKey } from '../locales/screening';
 import { AppPage, Button, InlineAlert, Select } from '../components/common';
@@ -86,7 +87,7 @@ const formatRunCreatedAt = (language: UiLanguage, value: string | null | undefin
   if (Number.isNaN(parsed.getTime())) {
     return value;
   }
-  return parsed.toLocaleString(language === 'en' ? 'en-US' : 'zh-CN', {
+  return parsed.toLocaleString(getUiLocale(language), {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
@@ -178,6 +179,15 @@ const formatAmount = (language: UiLanguage, value: unknown) => {
     return '-';
   }
   const amount = Number(value);
+  if (language === 'ko') {
+    if (Math.abs(amount) >= 100_000_000) {
+      return `${(amount / 100_000_000).toFixed(2)} 억`;
+    }
+    if (Math.abs(amount) >= 10_000) {
+      return `${(amount / 10_000).toFixed(2)} 만`;
+    }
+    return amount.toFixed(2);
+  }
   if (language === 'en') {
     for (const [divisor, suffix] of [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']] as const) {
       if (Math.abs(amount) >= divisor) return `${(amount / divisor).toFixed(2)} ${suffix}`;
@@ -497,8 +507,8 @@ const formatHotspotEmptyMessage = (language: UiLanguage, result: ScreeningHotspo
   const message = String(result.message || '').trim();
   const sourceErrors = result.sourceErrors || [];
   if (message && sourceErrors.includes(SCREENING_HOTSPOT_UNAVAILABLE_CODE)) {
-    return language === 'en' && message === '热点源连接中断，暂无可用缓存。'
-      ? SCREENING_TEXT.en.hotspotOffline : message;
+    return language !== 'zh' && message === '热点源连接中断，暂无可用缓存。'
+      ? SCREENING_TEXT[language].hotspotOffline : message;
   }
   if (message === SCREENING_HOTSPOT_NO_CACHE_HINT) {
     return SCREENING_TEXT[language].noHotspotCache;
@@ -563,7 +573,7 @@ const getRouteTimeLabel = (language: UiLanguage, item: ScreeningHotspotDetail['r
   }
   const parsed = new Date(rawTime);
   if (!Number.isNaN(parsed.getTime())) {
-    return parsed.toLocaleString(language === 'en' ? 'en-US' : 'zh-CN', {
+    return parsed.toLocaleString(getUiLocale(language), {
       month: '2-digit',
       day: '2-digit',
       hour: '2-digit',
@@ -604,11 +614,11 @@ const formatHotspotRouteDescription = (language: UiLanguage, value: string) => {
       }
       const leaders = part.match(/^leaders?\s+(.+)$/i);
       if (leaders) {
-        return screeningText(language, 'leadersValue', { leaders: leaders[1].split(/\s*,\s*/).filter(Boolean).join(language === 'en' ? ', ' : '、') });
+        return screeningText(language, 'leadersValue', { leaders: leaders[1].split(/\s*,\s*/).filter(Boolean).join(language === 'zh' ? '、' : ', ') });
       }
       return part;
     });
-    return language === 'en' ? `${localized.join(', ')}.` : `${localized.join('，')}。`;
+    return language === 'zh' ? `${localized.join('，')}。` : `${localized.join(', ')}.`;
   }
   if (/Dsa[A-Z]|Provider\b|stock_board_|concept_constituents|leader_stocks|last_good_cache/i.test(text)) {
     return SCREENING_TEXT[language].hotspotUpdated;
@@ -687,11 +697,11 @@ const getHotspotSummaryText = (language: UiLanguage, detail: ScreeningHotspotDet
     parts.push(screeningText(language, 'stageValue', { stage: getHotspotStageLabel(language, stage) }));
   }
   if (leaders.length > 0) {
-    parts.push(screeningText(language, 'leadersValue', { leaders: leaders.join(language === 'en' ? ', ' : '、') }));
+    parts.push(screeningText(language, 'leadersValue', { leaders: leaders.join(language === 'zh' ? '、' : ', ') }));
   }
   if (parts.length > 0) {
     const topic = detail.name || detail.canonicalTopic || detail.topic;
-    return language === 'en' ? `${topic}: ${parts.join(', ')}.` : `${topic}：${parts.join('，')}。`;
+    return language === 'zh' ? `${topic}：${parts.join('，')}。` : `${topic}: ${parts.join(', ')}.`;
   }
   const summary = String(detail.summary || '').trim();
   if (summary && !/\b(?:heat|stage|leaders?|quality status|available|partial|stale|failed)\b|Dsa[A-Z]|Provider\b|stock_board_/i.test(summary)) {
@@ -772,7 +782,7 @@ const formatHotspotMetric = (language: UiLanguage, value: unknown, digits = 1) =
 const getHotspotLeadersText = (language: UiLanguage, item: ScreeningHotspot) => {
   const leaders = (item.leaders || []).map((value) => String(value).trim()).filter(Boolean);
   if (leaders.length > 0) {
-    return leaders.slice(0, 2).join(language === 'en' ? ', ' : '、');
+    return leaders.slice(0, 2).join(language === 'zh' ? '、' : ', ');
   }
   return SCREENING_TEXT[language].watching;
 };
@@ -797,7 +807,7 @@ const formatHotspotUpdatedAt = (language: UiLanguage, value: string | null) => {
   if (Number.isNaN(parsed.getTime())) {
     return value;
   }
-  return parsed.toLocaleString(language === 'en' ? 'en-US' : 'zh-CN', {
+  return parsed.toLocaleString(getUiLocale(language), {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -886,23 +896,38 @@ const formatScreenTaskMessage = (language: UiLanguage, message: string | null | 
   if (language === 'zh') return message || '';
   // Built-in task progress strings have no language field in the API. Match only
   // known messages; provider-written messages remain untouched.
-  const progress: Record<string, string> = {
-    '选股任务已提交': 'Screening task submitted',
-    '任务执行中': 'Screening is in progress',
-    '正在执行选股，外部数据源较慢时会持续后台运行': 'Screening will continue in the background while data sources respond',
-    '正在补充入选股票的新闻与事件': 'Loading news and events for selected stocks',
-    '任务执行完成': 'Task completed',
-    '正在读取全市场快照': 'Loading the market snapshot',
-    '正在补充候选行情与基本面': 'Enriching candidate quotes and fundamentals',
-    '正在执行 LLM 候选重排': 'Reranking candidates with the LLM',
-    '正在执行最终评分与风险校验': 'Applying final scores and risk checks',
-    '选股核心流程完成': 'Core screening completed',
+  const progress: Record<string, { en: string; ko: string }> = {
+    '选股任务已提交': { en: 'Screening task submitted', ko: '종목 스크리닝 작업이 제출되었습니다' },
+    '任务执行中': { en: 'Screening is in progress', ko: '종목 스크리닝이 진행 중입니다' },
+    '正在执行选股，外部数据源较慢时会持续后台运行': {
+      en: 'Screening will continue in the background while data sources respond',
+      ko: '외부 데이터 소스 응답이 느리면 종목 스크리닝이 백그라운드에서 계속 실행됩니다',
+    },
+    '正在补充入选股票的新闻与事件': { en: 'Loading news and events for selected stocks', ko: '선정 종목의 뉴스와 이벤트를 불러오는 중' },
+    '任务执行完成': { en: 'Task completed', ko: '작업이 완료되었습니다' },
+    '正在读取全市场快照': { en: 'Loading the market snapshot', ko: '전체 시장 스냅샷을 불러오는 중' },
+    '正在补充候选行情与基本面': { en: 'Enriching candidate quotes and fundamentals', ko: '후보 종목의 시세와 펀더멘털을 보강하는 중' },
+    '正在执行 LLM 候选重排': { en: 'Reranking candidates with the LLM', ko: 'LLM으로 후보를 재정렬하는 중' },
+    '正在执行最终评分与风险校验': { en: 'Applying final scores and risk checks', ko: '최종 점수와 리스크 검증을 적용하는 중' },
+    '选股核心流程完成': { en: 'Core screening completed', ko: '핵심 종목 스크리닝이 완료되었습니다' },
   };
-  if (message && Object.hasOwn(progress, message)) return progress[message];
+  if (message && Object.hasOwn(progress, message)) return pickText(language, { zh: message, ...progress[message] });
   const filtered = message?.match(/^快照筛选完成，保留 (\d+) 条候选$/);
-  if (filtered) return `Snapshot filtering completed; ${filtered[1]} candidates retained`;
+  if (filtered) {
+    return pickText(language, {
+      zh: message || '',
+      en: `Snapshot filtering completed; ${filtered[1]} candidates retained`,
+      ko: `스냅샷 필터링 완료, 후보 ${filtered[1]}개 유지`,
+    });
+  }
   const preparing = message?.match(/^选股已完成，正在整理 (\d+) 条候选$/);
-  if (preparing) return `Screening complete. Preparing ${preparing[1]} candidates.`;
+  if (preparing) {
+    return pickText(language, {
+      zh: message || '',
+      en: `Screening complete. Preparing ${preparing[1]} candidates.`,
+      ko: `종목 스크리닝 완료. 후보 ${preparing[1]}개를 정리하는 중입니다.`,
+    });
+  }
   if (message) return message;
   return screeningText(language, status === 'pending' ? 'taskPending' : status === 'processing' ? 'taskProcessing' : 'completed');
 };
@@ -1541,9 +1566,9 @@ const StockScreeningPage: React.FC = () => {
           <Tooltip content={copy.alphaSiftTooltip} side="bottom">
             <a
               href={
-                language === 'en'
-                  ? 'https://alphasift.zhulinsen.tech/?lang=en&utm_source=dsa_web_screening'
-                  : 'https://alphasift.zhulinsen.tech/?lang=zh&utm_source=dsa_web_screening'
+                language === 'zh'
+                  ? 'https://alphasift.zhulinsen.tech/?lang=zh&utm_source=dsa_web_screening'
+                  : 'https://alphasift.zhulinsen.tech/?lang=en&utm_source=dsa_web_screening'
               }
               target="_blank"
               rel="noopener noreferrer"
@@ -1624,7 +1649,7 @@ const StockScreeningPage: React.FC = () => {
                 onClick={toggleHotspotsExpanded}
               >
                 <Bookmark className="h-4 w-4" />
-                {hotspotsExpanded ? copy.collapseHotspots : screeningText(language, 'expandHotspots', { count: hotspots.length ? (language === 'en' ? ` (${hotspots.length})` : `（${hotspots.length}）`) : '' })}
+                {hotspotsExpanded ? copy.collapseHotspots : screeningText(language, 'expandHotspots', { count: hotspots.length ? (language === 'zh' ? `（${hotspots.length}）` : ` (${hotspots.length})`) : '' })}
                 <ChevronDown className={`h-4 w-4 transition-transform ${hotspotsExpanded ? 'rotate-180' : ''}`} />
               </Button>
               {hotspotsExpanded ? (
@@ -1776,7 +1801,7 @@ const StockScreeningPage: React.FC = () => {
                 <summary className="cursor-pointer font-semibold">{copy.degradedDetails}</summary>
                 <div className="mt-2 space-y-1 leading-5">
                   {(hotspotDetail.missingFields || []).length > 0 ? (
-                    <p>{copy.missingLabel}{getHotspotMissingFieldLabels(language, hotspotDetail.missingFields).join(language === 'en' ? ', ' : '、')}</p>
+                    <p>{copy.missingLabel}{getHotspotMissingFieldLabels(language, hotspotDetail.missingFields).join(language === 'zh' ? '、' : ', ')}</p>
                   ) : null}
                   {getHotspotDiagnosticMessages(language, hotspotDetail.sourceErrors).map((message, index) => (
                     <p key={`${message}-${index}`}>{message}</p>
@@ -1970,7 +1995,7 @@ const StockScreeningPage: React.FC = () => {
             <summary className="w-fit cursor-pointer font-medium text-secondary-text">{copy.runDetails}</summary>
             <div className="mt-2 grid gap-1">
               <span>{copy.taskLabel}{activeTaskId ? activeTaskId.slice(0, 12) : '-'}</span>
-              <span>{language === 'en' ? 'Run ID: ' : 'Run ID：'}{screenMeta?.runId || '-'}</span>
+              <span>{language === 'zh' ? 'Run ID：' : 'Run ID: '}{screenMeta?.runId || '-'}</span>
               <span>
                 {copy.snapshot} {screenMeta?.snapshotCount ?? '-'} {copy.filteredLabel} {screenMeta?.afterFilterCount ?? '-'} {copy.candidatesLabel} {screenMeta?.candidateCount ?? candidates.length}
               </span>
@@ -2128,7 +2153,7 @@ const StockScreeningPage: React.FC = () => {
                                   <p className="text-xs font-semibold text-secondary-text">{copy.riskFlags}</p>
                                   <p className="mt-1 text-sm text-foreground">
                                     {[...(item.riskFlags || []), ...(item.llmRisks || [])].length
-                                      ? [...(item.riskFlags || []), ...(item.llmRisks || [])].join(language === 'en' ? ', ' : '，')
+                                      ? [...(item.riskFlags || []), ...(item.llmRisks || [])].join(language === 'zh' ? '，' : ', ')
                                       : copy.none}
                                   </p>
                                 </div>
@@ -2162,13 +2187,13 @@ const StockScreeningPage: React.FC = () => {
                                 {item.llmWatchItems?.length ? (
                                   <div>
                                     <p className="text-xs font-semibold text-secondary-text">{copy.watchItems}</p>
-                                    <p className="mt-1 text-sm text-foreground">{item.llmWatchItems.join(language === 'en' ? ', ' : '，')}</p>
+                                    <p className="mt-1 text-sm text-foreground">{item.llmWatchItems.join(language === 'zh' ? '，' : ', ')}</p>
                                   </div>
                                 ) : null}
                                 {item.llmCatalysts?.length ? (
                                   <div>
                                     <p className="text-xs font-semibold text-secondary-text">{copy.catalysts}</p>
-                                    <p className="mt-1 text-sm text-foreground">{item.llmCatalysts.join(language === 'en' ? ', ' : '，')}</p>
+                                    <p className="mt-1 text-sm text-foreground">{item.llmCatalysts.join(language === 'zh' ? '，' : ', ')}</p>
                                   </div>
                                 ) : null}
                                 <div>
@@ -2202,7 +2227,7 @@ const StockScreeningPage: React.FC = () => {
                                 {dsaWarnings.length > 0 ? (
                                   <div>
                                     <p className="text-xs font-semibold text-secondary-text">{copy.enrichmentNotices}</p>
-                                    <p className="mt-1 text-sm text-secondary-text">{dsaWarnings.join(language === 'en' ? ', ' : '，')}</p>
+                                    <p className="mt-1 text-sm text-secondary-text">{dsaWarnings.join(language === 'zh' ? '，' : ', ')}</p>
                                   </div>
                                 ) : null}
                               </div>

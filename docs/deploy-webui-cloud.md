@@ -1,124 +1,124 @@
-# 云服务器 Web 界面访问指南
+# 클라우드 서버 Web 인터페이스 접속 가이드
 
-如果你已经把项目部署到云服务器，但不知道在浏览器里输入什么地址才能打开 Web 管理界面，这篇教程就是为你准备的。
+프로젝트를 이미 클라우드 서버에 배포했지만 브라우저에 어떤 주소를 입력해야 Web 관리 화면이 열리는지 모르겠다면, 이 튜토리얼이 바로 그런 분을 위한 것입니다.
 
-> 其实就两步：让服务监听外网，再在浏览器里输入地址。
-
----
-
-## 目录
-
-- [方式一：直接部署（pip + python）](#方式一直接部署pip--python)
-- [方式二：Docker Compose](#方式二docker-compose)
-- [如何在浏览器里打开界面](#如何在浏览器里打开界面)
-- [如何确认 Docker 重建已生效](#如何确认-docker-重建已生效)
-- [访问不了？先检查这几项](#访问不了先检查这几项)
-- [可选：Nginx 反向代理（绑定域名 / 80 端口）](#可选nginx-反向代理绑定域名--80-端口)
-- [安全建议](#安全建议)
+> 사실 두 단계뿐입니다. 서비스가 외부 네트워크에서 수신하도록 하고, 브라우저에 주소를 입력하면 됩니다.
 
 ---
 
-## 方式一：直接部署（pip + python）
+## 목차
 
-### 第一步：修改 .env 中的监听地址
+- [방식 1: 직접 배포(pip + python)](#방식-1-직접-배포pip--python)
+- [방식 2: Docker Compose](#방식-2-docker-compose)
+- [브라우저에서 화면을 여는 방법](#브라우저에서-화면을-여는-방법)
+- [Docker 재빌드가 적용되었는지 확인하는 방법](#docker-재빌드가-적용되었는지-확인하는-방법)
+- [접속이 안 되나요? 먼저 다음 항목을 확인하세요](#접속이-안-되나요-먼저-다음-항목을-확인하세요)
+- [선택: Nginx 리버스 프록시(도메인 연결 / 80 포트)](#선택-nginx-리버스-프록시도메인-연결--80-포트)
+- [보안 권장 사항](#보안-권장-사항)
 
-用编辑器打开 `.env`（在项目根目录，即包含 `main.py` 的目录），找到这一行：
+---
+
+## 방식 1: 직접 배포(pip + python)
+
+### 1단계: .env의 수신 주소 수정
+
+편집기로 `.env`(프로젝트 루트 디렉터리, 즉 `main.py`가 있는 디렉터리)를 열고 다음 줄을 찾습니다.
 
 ```env
 WEBUI_HOST=127.0.0.1
 ```
 
-把 `127.0.0.1` 改成 `0.0.0.0`：
+`127.0.0.1`을 `0.0.0.0`으로 바꿉니다.
 
 ```env
 WEBUI_HOST=0.0.0.0
 ```
 
-> `127.0.0.1` 表示只有本机能访问，`0.0.0.0` 表示允许任何来源访问。云服务器需要把 `.env` 中的 `WEBUI_HOST` 改成 `0.0.0.0`，或在启动命令里显式传入 `--host 0.0.0.0`，才能从外网打开界面。
+> `127.0.0.1`은 로컬 머신에서만 접근할 수 있다는 뜻이고, `0.0.0.0`은 모든 출처에서의 접근을 허용한다는 뜻입니다. 클라우드 서버에서는 `.env`의 `WEBUI_HOST`를 `0.0.0.0`으로 바꾸거나, 시작 명령에 `--host 0.0.0.0`을 명시적으로 전달해야 외부 네트워크에서 화면을 열 수 있습니다.
 
-### 第二步：启动服务
+### 2단계: 서비스 시작
 
-在项目根目录执行：
+프로젝트 루트 디렉터리에서 실행합니다.
 
 ```bash
-# 只启动 Web 界面（不自动执行分析）
+# Web 화면만 시작(분석을 자동 실행하지 않음)
 python main.py --webui-only
 
-# 或者：启动 Web 界面（启动时执行一次分析；需每日定时分析请加 --schedule 或设 SCHEDULE_ENABLED=true）
+# 또는: Web 화면 시작(시작 시 분석을 한 번 실행. 매일 정기 분석이 필요하면 --schedule을 추가하거나 SCHEDULE_ENABLED=true로 설정)
 python main.py --webui
 ```
 
-启动成功后，终端会输出类似：
+시작에 성공하면 터미널에 다음과 비슷한 내용이 출력됩니다.
 
 ```
 FastAPI 服务已启动: http://0.0.0.0:8000
 ```
 
-如果你想让服务在退出终端后继续运行，可以用 `nohup`：
+터미널을 종료한 후에도 서비스를 계속 실행하려면 `nohup`을 사용할 수 있습니다.
 
 ```bash
 nohup python main.py --webui-only > /dev/null 2>&1 &
 ```
 
-> 日志文件会由程序自动写入 `logs/` 目录，用 `tail -f logs/stock_analysis_*.log` 查看。
+> 로그 파일은 프로그램이 자동으로 `logs/` 디렉터리에 기록하며, `tail -f logs/stock_analysis_*.log`로 확인할 수 있습니다.
 
-### 修改端口（可选）
+### 포트 변경(선택)
 
-默认端口是 8000。如果想改用其他端口，在 `.env` 里设置：
+기본 포트는 8000입니다. 다른 포트를 사용하려면 `.env`에 다음과 같이 설정합니다.
 
 ```env
 WEBUI_PORT=8888
 ```
 
-然后重启服务。
+그런 다음 서비스를 재시작합니다.
 
 ---
 
-## 方式二：Docker Compose
+## 방식 2: Docker Compose
 
-### 第一步：确认已有 .env 配置
+### 1단계: .env 설정이 있는지 확인
 
-项目的 `docker/docker-compose.yml` 在容器内部已经自动设置了 `WEBUI_HOST=0.0.0.0`，你不需要在 `.env` 里再改监听地址，Docker 会自动处理。
+프로젝트의 `docker/docker-compose.yml`은 컨테이너 내부에서 이미 `WEBUI_HOST=0.0.0.0`을 자동으로 설정하므로, `.env`에서 수신 주소를 다시 바꿀 필요가 없으며 Docker가 자동으로 처리합니다.
 
-Docker Compose 中的 `env_file: ../.env` 只会把 `.env` 作为**启动环境变量**注入容器，不会在容器内创建 `/app/.env`，也不会让 WebUI 保存配置时回写宿主机 `.env`。新版 WebUI 会在活跃 `.env` 文件缺少某些键时展示启动注入的同名环境变量作为兜底，因此页面上能看到 Docker 启动时注入的配置；但“导出 `.env`”仍只导出当前活跃配置文件内容。
+Docker Compose의 `env_file: ../.env`는 `.env`를 **시작 환경 변수**로만 컨테이너에 주입하며, 컨테이너 안에 `/app/.env`를 만들지 않고, WebUI가 설정을 저장할 때 호스트의 `.env`에 다시 쓰지도 않습니다. 새 버전 WebUI는 활성 `.env` 파일에 일부 키가 없을 때 시작 시 주입된 같은 이름의 환경 변수를 대체 값으로 표시하므로, 페이지에서 Docker 시작 시 주입된 설정을 볼 수 있습니다. 하지만 "`.env` 내보내기"는 여전히 현재 활성 설정 파일의 내용만 내보냅니다.
 
-如果希望 WebUI 中保存的配置在容器删除、重建或升级后继续保留，请把活跃配置文件放到已挂载的数据卷中，例如在 Compose 的 `environment` 中增加：
+WebUI에서 저장한 설정이 컨테이너 삭제, 재빌드 또는 업그레이드 후에도 유지되게 하려면, 활성 설정 파일을 마운트된 데이터 볼륨에 두세요. 예를 들어 Compose의 `environment`에 다음을 추가합니다.
 
 ```yaml
 - ENV_FILE=/app/data/runtime.env
 ```
 
-同时保留 `../data:/app/data` 挂载。注意：如果启动时的 `../.env`、`docker run -e` 或 Compose `environment:` 里还保留同名旧值，容器重启后这些启动环境变量仍可能覆盖运行时文件中的保存值；要让 WebUI 保存值接管，请同步更新或移除启动环境中的同名配置。
+동시에 `../data:/app/data` 마운트를 유지하세요. 주의: 시작 시의 `../.env`, `docker run -e` 또는 Compose `environment:`에 같은 이름의 이전 값이 남아 있으면, 컨테이너 재시작 후 이러한 시작 환경 변수가 런타임 파일에 저장된 값을 여전히 덮어쓸 수 있습니다. WebUI 저장 값이 우선하도록 하려면 시작 환경의 같은 이름 설정을 함께 업데이트하거나 제거하세요.
 
-### 第二步：启动服务
+### 2단계: 서비스 시작
 
-在项目根目录执行：
+프로젝트 루트 디렉터리에서 실행합니다.
 
 ```bash
-# 同时启动定时分析 + Web 界面（推荐）
+# 정기 분석 + Web 화면을 함께 시작(권장)
 docker-compose -f ./docker/docker-compose.yml up -d
 
-# 或者只启动 Web 界面服务
+# 또는 Web 화면 서비스만 시작
 docker-compose -f ./docker/docker-compose.yml up -d server
 ```
 
-启动后查看状态：
+시작 후 상태를 확인합니다.
 
 ```bash
 docker-compose -f ./docker/docker-compose.yml ps
 ```
 
-看到 `server` 服务状态为 `running` 就说明 Web 界面已经在运行了。
+`server` 서비스 상태가 `running`이면 Web 화면이 이미 실행 중이라는 뜻입니다.
 
-### 修改端口（可选）
+### 포트 변경(선택)
 
-默认端口是 8000。如果想改用其他端口，在 `.env` 里设置：
+기본 포트는 8000입니다. 다른 포트를 사용하려면 `.env`에 다음과 같이 설정합니다.
 
 ```env
 API_PORT=8888
 ```
 
-然后重新启动容器：
+그런 다음 컨테이너를 다시 시작합니다.
 
 ```bash
 docker-compose -f ./docker/docker-compose.yml down
@@ -127,67 +127,67 @@ docker-compose -f ./docker/docker-compose.yml up -d
 
 ---
 
-## 如何在浏览器里打开界面
+## 브라우저에서 화면을 여는 방법
 
-服务启动后，在浏览器地址栏输入：
+서비스가 시작되면 브라우저 주소 표시줄에 다음을 입력합니다.
 
 ```
-http://你的服务器公网IP:8000
+http://서버의_공인IP:8000
 ```
 
-例如，如果你的服务器 IP 是 `1.2.3.4`，就输入：
+예를 들어 서버 IP가 `1.2.3.4`라면 다음을 입력합니다.
 
 ```
 http://1.2.3.4:8000
 ```
 
-如果你的域名已经解析到这台服务器，也可以直接用域名访问：
+도메인이 이미 이 서버로 연결되어 있다면 도메인으로 바로 접속할 수도 있습니다.
 
 ```
 http://your-domain.com:8000
 ```
 
-> **在哪里查公网 IP？** 登录你的云服务器控制台（阿里云/腾讯云/AWS 等），在实例列表里可以看到「公网 IP」或「弹性 IP」。
+> **공인 IP는 어디서 확인하나요?** 클라우드 서버 콘솔(Alibaba Cloud/Tencent Cloud/AWS 등)에 로그인하면 인스턴스 목록에서 「공인 IP」 또는 「탄력적 IP」를 볼 수 있습니다.
 
 ---
 
-## 如何确认 Docker 重建已生效
+## Docker 재빌드가 적용되었는지 확인하는 방법
 
-先区分两件事：
+먼저 두 가지를 구분하세요.
 
-1. **Docker 镜像发布版本**：看你部署时使用的镜像 tag，例如 `ghcr.io/zhulinsen/daily_stock_analysis:v3.12.0`。仓库的 Docker 发布由 `.github/workflows/docker-publish.yml` 按 `v*.*.*` Git tag 触发，所以 Docker 版本应以镜像 tag / GitHub Releases 为准。
-2. **当前页面加载的前端构建**：看 WebUI “系统设置”页里的版本信息卡片，用来确认浏览器拿到的静态资源是否已经更新。
+1. **Docker 이미지 릴리스 버전**: 배포 시 사용한 이미지 tag를 확인합니다. 예: `ghcr.io/zhulinsen/daily_stock_analysis:v3.12.0`. 저장소의 Docker 릴리스는 `.github/workflows/docker-publish.yml`이 `v*.*.*` Git tag에 따라 트리거하므로, Docker 버전은 이미지 tag / GitHub Releases를 기준으로 해야 합니다.
+2. **현재 페이지가 로드한 프런트엔드 빌드**: WebUI "시스템 설정" 페이지의 버전 정보 카드를 확인하여, 브라우저가 받은 정적 리소스가 업데이트되었는지 확인합니다.
 
-也就是说，**“系统设置”里的版本信息更适合判断前端是否重建成功，不等同于 Docker 镜像发布版本**。
+즉, **"시스템 설정"의 버전 정보는 프런트엔드 재빌드 성공 여부를 판단하는 데 더 적합하며, Docker 이미지 릴리스 버전과 같지 않습니다**.
 
-WebUI 现在会在“系统设置”页展示只读的“版本信息”卡片，包含：
+WebUI는 이제 "시스템 설정" 페이지에 읽기 전용 "버전 정보" 카드를 표시하며, 다음을 포함합니다.
 
-- `WebUI 版本`
-- `代码版本`
-- `构建时间`
+- `WebUI 版本`(WebUI 버전)
+- `代码版本`(코드 버전)
+- `构建时间`(빌드 시각)
 
-正式 Docker / Desktop 发布会把 release tag 注入为 `WebUI 版本`，并把对应 commit
-显示为 `代码版本`。直接从 Git clone 构建时，WebUI 会使用 `git describe` 和当前
-commit；如果构建环境既没有发布信息也没有 Git 元数据，版本会明确显示为
-`development`，不会再用构建时间冒充发布版本。
+정식 Docker / Desktop 릴리스는 release tag를 `WebUI 版本`으로 주입하고, 해당 commit을
+`代码版本`으로 표시합니다. Git clone에서 직접 빌드하는 경우 WebUI는 `git describe`와 현재
+commit을 사용합니다. 빌드 환경에 릴리스 정보도 Git 메타데이터도 없으면 버전은 명확히
+`development`로 표시되며, 더 이상 빌드 시각으로 릴리스 버전을 대신하지 않습니다.
 
-当你重新执行 `docker-compose -f ./docker/docker-compose.yml up -d --build`，或者单独重新执行前端 `npm run build` 后，可以刷新浏览器并进入“系统设置”，确认“代码版本”和“构建时间”是否已经变化；两者能共同确认浏览器当前加载的静态资源来自哪次代码和构建。
+`docker-compose -f ./docker/docker-compose.yml up -d --build`를 다시 실행하거나 프런트엔드 `npm run build`를 따로 다시 실행한 후, 브라우저를 새로고침하고 "시스템 설정"으로 이동하여 "코드 버전"과 "빌드 시각"이 바뀌었는지 확인할 수 있습니다. 두 값으로 브라우저가 현재 로드한 정적 리소스가 어느 코드와 빌드에서 왔는지 함께 확인할 수 있습니다.
 
-如果你想确认“我现在到底部署的是哪个正式版本”，优先用下面这些方式：
+"지금 실제로 배포한 정식 버전이 무엇인지" 확인하려면 다음 방법을 우선 사용하세요.
 
 ```yaml
-# 方式 1：看 docker-compose / 部署脚本里的 image tag
+# 방법 1: docker-compose / 배포 스크립트의 image tag 확인
 image: ghcr.io/zhulinsen/daily_stock_analysis:v3.12.0
 ```
 
 ```bash
-# 方式 2：回看你的拉取命令
+# 방법 2: 사용한 pull 명령 다시 확인
 docker pull ghcr.io/zhulinsen/daily_stock_analysis:v3.12.0
 ```
 
-如果你一直使用 `latest`，建议改成显式版本 tag；否则很难仅凭容器内页面信息判断自己是否已经重复更新到同一版本。
+계속 `latest`를 사용해 왔다면 명시적인 버전 tag로 바꾸는 것을 권장합니다. 그렇지 않으면 컨테이너 내 페이지 정보만으로 같은 버전으로 반복 업데이트했는지 판단하기 어렵습니다.
 
-在确认本地前端打包链路时，建议执行以下命令作为最小验证闭环：
+로컬 프런트엔드 패키징 체인을 확인할 때는 다음 명령을 최소 검증 루프로 실행하는 것을 권장합니다.
 
 ```bash
 cd apps/dsa-web
@@ -196,63 +196,63 @@ npm run lint
 npm run build
 ```
 
-其中 `build` 成功后，`static` 下生成的 `index.html`/JS/CSS 资源会包含本次版本、
-commit、构建时间，并生成 `build-info.json`。启动时会比较该文件中的源码摘要，
-因此即使 `rsync -a` 保留了旧时间戳，也能识别源码与静态产物不一致并重新构建。
-刷新后在“版本信息”卡片中应能见到变化。
+`build`가 성공하면 `static` 아래에 생성되는 `index.html`/JS/CSS 리소스에 이번 버전,
+commit, 빌드 시각이 포함되며 `build-info.json`도 생성됩니다. 시작 시 이 파일의 소스 요약을 비교하므로,
+`rsync -a`가 이전 타임스탬프를 유지하더라도 소스와 정적 산출물의 불일치를 감지하여 다시 빌드할 수 있습니다.
+새로고침 후 "버전 정보" 카드에서 변화를 확인할 수 있어야 합니다.
 
 ---
 
-## 访问不了？先检查这几项
+## 접속이 안 되나요? 먼저 다음 항목을 확인하세요
 
-### 1. 安全组 / 防火墙没有放行端口
+### 1. 보안 그룹 / 방화벽에서 포트를 열지 않음
 
-这是最常见的原因。云服务器默认只开放 22（SSH）端口，需要手动放行 8000（或你改的端口）。
+가장 흔한 원인입니다. 클라우드 서버는 기본적으로 22(SSH) 포트만 열려 있으므로, 8000(또는 변경한 포트)을 수동으로 열어야 합니다.
 
-**操作方法**（以阿里云为例）：
-1. 登录阿里云控制台 → 云服务器 ECS → 找到你的实例
-2. 点击「安全组」→「配置规则」→「添加安全组规则」
-3. 方向选「入方向」，端口范围填 `8000/8000`，授权对象填 `0.0.0.0/0`，点击「确定」
+**작업 방법**(Alibaba Cloud 기준):
+1. Alibaba Cloud 콘솔에 로그인 → 클라우드 서버 ECS → 인스턴스 찾기
+2. 「보안 그룹」→「규칙 구성」→「보안 그룹 규칙 추가」 클릭
+3. 방향은 「인바운드」를 선택하고, 포트 범위에 `8000/8000`, 허용 대상에 `0.0.0.0/0`을 입력한 뒤 「확인」 클릭
 
-腾讯云、AWS 等云厂商操作类似，找到「安全组」或「防火墙规则」，新增一条允许 TCP 8000 端口的入站规则即可。
+Tencent Cloud, AWS 등 다른 클라우드 업체도 비슷합니다. 「보안 그룹」 또는 「방화벽 규칙」을 찾아 TCP 8000 포트를 허용하는 인바운드 규칙을 하나 추가하면 됩니다.
 
-### 2. 服务器系统防火墙拦截了
+### 2. 서버 시스템 방화벽이 차단함
 
-如果你的系统开启了 `ufw` 或 `firewalld`，也需要放行端口：
+시스템에서 `ufw` 또는 `firewalld`를 활성화했다면 포트도 열어야 합니다.
 
 ```bash
-# Ubuntu / Debian（ufw）
+# Ubuntu / Debian(ufw)
 sudo ufw allow 8000
 
-# CentOS / RHEL（firewalld）
+# CentOS / RHEL(firewalld)
 sudo firewall-cmd --permanent --add-port=8000/tcp
 sudo firewall-cmd --reload
 ```
 
-### 3. 直接部署时 .env 里的 WEBUI_HOST 没改
+### 3. 직접 배포 시 .env의 WEBUI_HOST를 바꾸지 않음
 
-这是第二常见原因。`.env` 里默认是 `WEBUI_HOST=127.0.0.1`，这样服务只监听本机，外网根本连不上。
+두 번째로 흔한 원인입니다. `.env`의 기본값은 `WEBUI_HOST=127.0.0.1`이므로 서비스가 로컬에서만 수신하며, 외부 네트워크에서는 아예 연결할 수 없습니다.
 
-改法：打开 `.env`，把 `WEBUI_HOST=127.0.0.1` 改成 `WEBUI_HOST=0.0.0.0`，然后重启服务；也可以在启动命令里显式添加 `--host 0.0.0.0`。
+해결 방법: `.env`를 열어 `WEBUI_HOST=127.0.0.1`을 `WEBUI_HOST=0.0.0.0`으로 바꾼 뒤 서비스를 재시작합니다. 시작 명령에 `--host 0.0.0.0`을 명시적으로 추가해도 됩니다.
 
-> Docker 方式不需要改这个，可以跳过。
+> Docker 방식은 이것을 바꿀 필요가 없으므로 건너뛰어도 됩니다.
 
-### 4. 端口号对不上
+### 4. 포트 번호가 맞지 않음
 
-检查访问地址里的端口是否和 `.env` / 启动命令里设置的端口一致。
+접속 주소의 포트가 `.env` / 시작 명령에 설정한 포트와 같은지 확인하세요.
 
-- 直接部署：默认 8000，可通过 `WEBUI_PORT=xxxx` 修改
-- Docker：默认 8000，可通过 `API_PORT=xxxx` 修改
+- 직접 배포: 기본값 8000, `WEBUI_PORT=xxxx`로 변경 가능
+- Docker: 기본값 8000, `API_PORT=xxxx`로 변경 가능
 
-### 5. 页面能打开，但 UI 元素异常变大 / 布局错乱
+### 5. 페이지는 열리지만 UI 요소가 비정상적으로 크거나 레이아웃이 깨짐
 
-**症状**：浏览器能访问到 8000 端口，页面有内容，但文字、按钮、卡片尺寸异常大，没有正常布局与配色。
+**증상**: 브라우저에서 8000 포트에 접속할 수 있고 페이지에 내용도 있지만, 글자, 버튼, 카드 크기가 비정상적으로 크고 정상적인 레이아웃과 색상이 없습니다.
 
-**根因**：`static/index.html` 存在但 CSS/JS 资源缺失（`static/assets/` 为空或不存在），浏览器加载了 HTML 框架但无法拿到样式与脚本，退化为裸 HTML 渲染。
+**근본 원인**: `static/index.html`은 있지만 CSS/JS 리소스가 없습니다(`static/assets/`가 비어 있거나 존재하지 않음). 브라우저가 HTML 골격은 로드했지만 스타일과 스크립트를 가져오지 못해 순수 HTML 렌더링으로 퇴화한 것입니다.
 
-可先用浏览器开发者工具（F12 → Network 标签页）检查是否有 `/assets/index-*.js`、`/assets/index-*.css` 的 **404** 错误。若有，按以下方式修复：
+먼저 브라우저 개발자 도구(F12 → Network 탭)로 `/assets/index-*.js`, `/assets/index-*.css`에 **404** 오류가 있는지 확인하세요. 있다면 다음과 같이 해결합니다.
 
-**Docker 用户**：
+**Docker 사용자**:
 
 ```bash
 docker-compose -f ./docker/docker-compose.yml down
@@ -260,9 +260,9 @@ docker-compose -f ./docker/docker-compose.yml build --no-cache
 docker-compose -f ./docker/docker-compose.yml up -d
 ```
 
-重建完成后，用 `Ctrl+Shift+R` 强制刷新浏览器缓存，再访问页面。
+재빌드가 완료되면 `Ctrl+Shift+R`로 브라우저 캐시를 강제 새로고침한 뒤 페이지에 다시 접속합니다.
 
-**直接部署用户**：先确保已安装 Node.js 18+（推荐 20+），然后手动构建前端：
+**직접 배포 사용자**: 먼저 Node.js 18+(20+ 권장)가 설치되어 있는지 확인한 다음, 프런트엔드를 수동으로 빌드합니다.
 
 ```bash
 cd apps/dsa-web
@@ -274,11 +274,11 @@ python main.py --webui-only
 
 ---
 
-## 可选：Nginx 反向代理（绑定域名 / 80 端口）
+## 선택: Nginx 리버스 프록시(도메인 연결 / 80 포트)
 
-如果你有域名，或者不想在地址里带 `:8000`，可以用 Nginx 做反向代理，把 80/443 端口流量转发给后端服务。
+도메인이 있거나 주소에 `:8000`을 붙이고 싶지 않다면, Nginx로 리버스 프록시를 구성하여 80/443 포트 트래픽을 백엔드 서비스로 전달할 수 있습니다.
 
-### 安装 Nginx
+### Nginx 설치
 
 ```bash
 # Ubuntu / Debian
@@ -288,9 +288,9 @@ sudo apt update && sudo apt install -y nginx
 sudo yum install -y nginx
 ```
 
-### 配置文件示例
+### 설정 파일 예시
 
-新建文件 `/etc/nginx/conf.d/stock-analyzer.conf`，内容如下（把 `your-domain.com` 改成你的域名或 IP）：
+`/etc/nginx/conf.d/stock-analyzer.conf` 파일을 새로 만들고 다음 내용을 입력합니다(`your-domain.com`을 본인의 도메인 또는 IP로 바꾸세요).
 
 ```nginx
 server {
@@ -304,7 +304,7 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
 
-        # 支持 WebSocket（Agent 对话页面需要）
+        # WebSocket 지원(Agent 대화 페이지에 필요)
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
@@ -312,35 +312,35 @@ server {
 }
 ```
 
-### 启用配置并重启 Nginx
+### 설정 활성화 및 Nginx 재시작
 
 ```bash
-sudo nginx -t            # 检查配置有没有语法错误
+sudo nginx -t            # 설정에 문법 오류가 있는지 확인
 sudo systemctl reload nginx
 ```
 
-配置成功后，直接用 `http://your-domain.com` 访问即可，不需要带端口号。
+설정에 성공하면 포트 번호 없이 `http://your-domain.com`으로 바로 접속할 수 있습니다.
 
-> **使用 Nginx 后的注意事项**：
-> - 如果你开启了 Web 登录认证（`ADMIN_AUTH_ENABLED=true`），建议在 `.env` 中把 `TRUST_X_FORWARDED_FOR=true` 一并打开，否则系统可能无法正确识别真实 IP。该选项适用于**单层可信反向代理**（Nginx → App）部署；如果使用多级代理或 CDN（CDN → Nginx → App），登录限流的 key 可能退化为边缘代理 IP 而非真实客户端 IP，需根据实际拓扑评估。
-> - 如需 HTTPS，可以用 [Certbot](https://certbot.eff.org/) 自动申请免费的 Let's Encrypt 证书。
+> **Nginx 사용 시 주의 사항**:
+> - Web 로그인 인증(`ADMIN_AUTH_ENABLED=true`)을 활성화했다면 `.env`에서 `TRUST_X_FORWARDED_FOR=true`도 함께 켜는 것을 권장합니다. 그렇지 않으면 시스템이 실제 IP를 올바르게 식별하지 못할 수 있습니다. 이 옵션은 **단일 계층의 신뢰할 수 있는 리버스 프록시**(Nginx → App) 배포에 적합합니다. 다단계 프록시나 CDN(CDN → Nginx → App)을 사용하는 경우 로그인 속도 제한의 key가 실제 클라이언트 IP가 아닌 엣지 프록시 IP로 퇴화할 수 있으므로, 실제 토폴로지에 맞게 평가해야 합니다.
+> - HTTPS가 필요하면 [Certbot](https://certbot.eff.org/)으로 무료 Let's Encrypt 인증서를 자동으로 발급받을 수 있습니다.
 
 ---
 
-## 安全建议
+## 보안 권장 사항
 
-把 Web 界面暴露到公网之前，强烈建议开启登录密码保护：
+Web 화면을 공용 인터넷에 노출하기 전에 로그인 비밀번호 보호를 켜는 것을 강력히 권장합니다.
 
-在 `.env` 中设置：
+`.env`에 다음을 설정합니다.
 
 ```env
 ADMIN_AUTH_ENABLED=true
 ```
 
-重启服务后，第一次访问网页时会要求设置初始密码。设置完成后，每次打开设置页面都需要输入密码，可以防止 API Key 等敏感配置被他人看到。
+서비스를 재시작한 후 처음 웹 페이지에 접속하면 초기 비밀번호 설정을 요구합니다. 설정이 끝나면 설정 페이지를 열 때마다 비밀번호를 입력해야 하므로, API Key 등 민감한 설정이 다른 사람에게 노출되는 것을 막을 수 있습니다.
 
-> 如果忘了密码，可以在服务器上执行：`python -m src.auth reset_password`
+> 비밀번호를 잊었다면 서버에서 다음을 실행하세요: `python -m src.auth reset_password`
 
 ---
 
-遇到其他问题？欢迎 [提交 Issue](https://github.com/ZhuLinsen/daily_stock_analysis/issues)。
+다른 문제가 있나요? [Issue 제출](https://github.com/ZhuLinsen/daily_stock_analysis/issues)을 환영합니다.

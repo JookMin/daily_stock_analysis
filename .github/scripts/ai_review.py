@@ -343,7 +343,7 @@ def _load_review_guidance(root: Path) -> str:
     candidate = root / '.agents/skills/analyze-pr/SKILL.md'
     if candidate.is_file():
         content = candidate.read_text(encoding='utf-8')
-        preamble = content.split('## 内部检查步骤', 1)[0].strip()
+        preamble = content.split('## 내부 검사 단계', 1)[0].strip()
         guidance = f'{preamble}\n\n{_AUTOMATED_REVIEW_APPENDIX}'
         if len(guidance) <= MAX_GUIDANCE_LENGTH:
             return guidance

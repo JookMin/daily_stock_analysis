@@ -3,6 +3,7 @@ import { analysisApi, DuplicateTaskError } from '../api/analysis';
 import type { ParsedApiError } from '../api/error';
 import { createLocalizedParsedApiError, getParsedApiError } from '../api/error';
 import { historyApi } from '../api/history';
+import { pickText } from '../i18n/pickText';
 import type { UiLanguage } from '../i18n/uiText';
 import type { AnalysisReport, HistoryItem, HistoryListResponse, ReportLanguage, StockBarItem, StockHistoryFilters, StockHistoryRange, TaskInfo } from '../types/analysis';
 import { getRecentStartDate, getTodayInShanghai, resolveActiveUiLanguage } from '../utils/format';
@@ -79,9 +80,11 @@ function buildInlineInputErrorState(resolver: InlineErrorResolver) {
 
 function buildDuplicateErrorState(stockCode: string) {
   const resolver: InlineErrorResolver = (language) => (
-    language === 'en'
-      ? `Stock ${stockCode} is already being analyzed; please wait for it to finish`
-      : `股票 ${stockCode} 正在分析中，请等待完成`
+    pickText(language, {
+      zh: `股票 ${stockCode} 正在分析中，请等待完成`,
+      en: `Stock ${stockCode} is already being analyzed; please wait for it to finish`,
+      ko: `종목 ${stockCode}은(는) 이미 분석 중입니다. 완료될 때까지 기다려 주세요`,
+    })
   );
   const resolved = resolver(resolveActiveUiLanguage());
   return {
@@ -966,14 +969,14 @@ export const useStockPoolStore = create<StockPoolState>((set, get) => ({
     const language = resolveActiveUiLanguage();
 
     if (!stockCodeInput) {
-      set(buildInlineInputErrorState((lang) => (lang === 'en' ? 'Please enter a stock code' : '请输入股票代码')));
+      set(buildInlineInputErrorState((lang) => pickText(lang, { zh: '请输入股票代码', en: 'Please enter a stock code', ko: '종목 코드를 입력하세요' })));
       return;
     }
 
     if (selectionSource !== 'autocomplete' && isObviouslyInvalidStockQuery(stockCodeInput)) {
       set(
         buildInlineInputErrorState((lang) => (
-          lang === 'en' ? 'Please enter a valid stock code or stock name' : '请输入有效的股票代码或股票名称'
+          pickText(lang, { zh: '请输入有效的股票代码或股票名称', en: 'Please enter a valid stock code or stock name', ko: '유효한 종목 코드 또는 종목명을 입력하세요' })
         )),
       );
       return;
@@ -986,7 +989,7 @@ export const useStockPoolStore = create<StockPoolState>((set, get) => ({
         set(
           buildInlineInputErrorState((lang) => (
             validateStockCode(stockCodeInput, lang).message
-            ?? (lang === 'en' ? 'Invalid stock code format' : '股票代码格式不正确')
+            ?? pickText(lang, { zh: '股票代码格式不正确', en: 'Invalid stock code format', ko: '종목 코드 형식이 올바르지 않습니다' })
           )),
         );
         return;
@@ -1070,7 +1073,7 @@ export const useStockPoolStore = create<StockPoolState>((set, get) => ({
     const error = task.error
       ? getParsedApiError(task.error)
       : createLocalizedParsedApiError((language) => getParsedApiError(
-          language === 'en' ? 'Analysis failed' : '分析失败',
+          pickText(language, { zh: '分析失败', en: 'Analysis failed', ko: '분석에 실패했습니다' }),
           language,
         ));
     set({ error });

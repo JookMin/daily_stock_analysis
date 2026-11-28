@@ -480,7 +480,7 @@ def test_review_guidance_uses_compact_automation_excerpt():
 
     assert len(guidance) <= ai_review.MAX_GUIDANCE_LENGTH
     assert 'gh pr view' not in guidance
-    assert '14 维' in guidance
+    assert '14개 차원' in guidance
 
 
 def test_build_prompt_marks_truncated_file_list_as_incomplete():

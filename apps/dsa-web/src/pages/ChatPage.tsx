@@ -34,6 +34,7 @@ import {
 } from '../utils/stockCode';
 import { useStockIndex } from '../hooks/useStockIndex';
 import { useUiLanguage } from '../contexts/UiLanguageContext';
+import { getUiLocale, pickText } from '../i18n/pickText';
 import {
   BUILTIN_STRATEGY_CATEGORIES,
   STRATEGY_CATEGORY_LABELS,
@@ -146,7 +147,7 @@ const ChatPage: React.FC = () => {
   const getMessageSkillLabel = useCallback(
     (msg: Message): string =>
       resolveMessageSkillLabels(msg, language, skills)
-        .join(language === 'en' ? ', ' : '、'),
+        .join(pickText(language, { zh: '、', en: ', ', ko: ', ' })),
     [language, skills],
   );
 
@@ -962,7 +963,7 @@ const ChatPage: React.FC = () => {
                         <>
                           <span className="separator" />
                           <span className="meta">
-                            {new Date(s.last_active).toLocaleDateString(language === 'en' ? 'en-US' : 'zh-CN', { month: 'short', day: 'numeric' })}
+                            {new Date(s.last_active).toLocaleDateString(getUiLocale(language), { month: 'short', day: 'numeric' })}
                           </span>
                         </>
                       )}
@@ -1000,7 +1001,7 @@ const ChatPage: React.FC = () => {
   );
 
   const selectedSkillSummary = selectedSkillIds.length > 0
-    ? getSkillNames(selectedSkillIds).join(language === 'en' ? ', ' : '、')
+    ? getSkillNames(selectedSkillIds).join(pickText(language, { zh: '、', en: ', ', ko: ', ' }))
     : t('chat.generalSkill');
 
   return (
@@ -1534,7 +1535,7 @@ const ChatPage: React.FC = () => {
                       <div
                         className="flex w-full flex-wrap items-center gap-1 pb-1"
                         role="group"
-                        aria-label={language === 'en' ? 'Strategy categories' : '策略分类'}
+                        aria-label={pickText(language, { zh: '策略分类', en: 'Strategy categories', ko: '전략 카테고리' })}
                       >
                         {BUILTIN_STRATEGY_CATEGORIES.map((categoryId) => {
                           const count = skillCategoryCounts[categoryId];

@@ -3777,10 +3777,12 @@ describe('HomePage', () => {
       expect(await screen.findByText('请输入股票代码')).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: /切换界面语言|Switch UI language/ }));
+      fireEvent.click(screen.getByRole('menuitemradio', { name: 'English' }));
       expect(await screen.findByText('Please enter a stock code')).toBeInTheDocument();
       expect(screen.queryByText('请输入股票代码')).not.toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: /切换界面语言|Switch UI language/ }));
+      fireEvent.click(screen.getByRole('menuitemradio', { name: '中文' }));
       expect(await screen.findByText('请输入股票代码')).toBeInTheDocument();
 
       fireEvent.change(input, { target: { value: '600519' } });
@@ -3788,6 +3790,7 @@ describe('HomePage', () => {
       expect(await screen.findByText('股票 600519 正在分析中，请等待完成')).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: /切换界面语言|Switch UI language/ }));
+      fireEvent.click(screen.getByRole('menuitemradio', { name: 'English' }));
       expect(await screen.findByText('Stock 600519 is already being analyzed; please wait for it to finish')).toBeInTheDocument();
       expect(screen.queryByText('股票 600519 正在分析中，请等待完成')).not.toBeInTheDocument();
     } finally {

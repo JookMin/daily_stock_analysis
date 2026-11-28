@@ -1,142 +1,142 @@
-# 飞书通知配置指南
+# Feishu(飞书) 알림 설정 가이드
 
-本文只解决两类常见诉求：
+이 문서는 두 가지 흔한 요구만 다룹니다.
 
-1. 把分析结果推送到飞书群
-2. 避免把飞书应用模式、App Bot 主动推送和群机器人 Webhook 模式混用
+1. 분석 결과를 Feishu 그룹으로 푸시하기
+2. Feishu 애플리케이션 모드, App Bot 능동 푸시와 그룹 봇 Webhook 모드를 섞어 쓰지 않기
 
-## 先分清两种模式
+## 먼저 두 가지 모드를 구분하세요
 
-### 模式一：群机器人 Webhook 推送
+### 모드 1: 그룹 봇 Webhook 푸시
 
-适用场景：
-- 你只想把分析报告推送到飞书群
-- 不需要处理飞书消息回调
-- 不需要 Stream Bot
+적용 시나리오:
+- 분석 리포트를 Feishu 그룹으로 푸시하기만 하면 되는 경우
+- Feishu 메시지 콜백을 처리할 필요가 없는 경우
+- Stream Bot이 필요 없는 경우
 
-这也是本项目最推荐、最容易落地的飞书通知方式。
+이 방식은 이 프로젝트에서 가장 권장하며 가장 쉽게 적용할 수 있는 Feishu 알림 방식입니다.
 
-需要配置的变量：
+설정해야 하는 변수:
 
 ```env
 FEISHU_WEBHOOK_URL=https://open.feishu.cn/open-apis/bot/v2/hook/your_hook_token
-# 按需填写
+# 필요에 따라 입력
 FEISHU_WEBHOOK_SECRET=your_sign_secret
 FEISHU_WEBHOOK_KEYWORD=股票日报
 ```
 
-### 模式二：飞书应用 / App Bot / Stream Bot / 云文档
+### 모드 2: Feishu 애플리케이션 / App Bot / Stream Bot / 클라우드 문서
 
-适用场景：
-- 你要用飞书 App Bot 主动向指定群或用户推送通知
-- 你要做飞书应用机器人交互
-- 你要启用 Stream 模式
-- 你要用飞书云文档能力
+적용 시나리오:
+- Feishu App Bot으로 지정한 그룹이나 사용자에게 능동적으로 알림을 푸시하려는 경우
+- Feishu 애플리케이션 봇 상호작용을 구현하려는 경우
+- Stream 모드를 활성화하려는 경우
+- Feishu 클라우드 문서 기능을 사용하려는 경우
 
-相关变量：
+관련 변수:
 
 ```env
 FEISHU_APP_ID=cli_xxx
 FEISHU_APP_SECRET=xxx
-# App Bot 主动推送时必填
+# App Bot 능동 푸시 시 필수
 FEISHU_CHAT_ID=oc_xxx
-# 私聊时设置 open_id；群聊默认 chat_id
+# 개인 채팅이면 open_id로 설정, 그룹 채팅은 기본값 chat_id
 FEISHU_RECEIVE_ID_TYPE=chat_id
-# 事件订阅 / Stream Bot 时才开启
+# 이벤트 구독 / Stream Bot을 사용할 때만 활성화
 FEISHU_STREAM_ENABLED=true
-# Lark 国际版必须设置为 lark；飞书国内版保持 feishu
+# Lark 국제판은 반드시 lark로 설정, Feishu 중국 국내판은 feishu 유지
 FEISHU_DOMAIN=feishu
 ```
 
-注意：
-- `FEISHU_APP_ID` / `FEISHU_APP_SECRET` 不会直接开启群 Webhook 推送
-- 简单群通知优先配置 `FEISHU_WEBHOOK_URL`
-- 不用 Webhook 时，App Bot 主动推送必须同时配置 `FEISHU_APP_ID`、`FEISHU_APP_SECRET` 和 `FEISHU_CHAT_ID`
-- `FEISHU_STREAM_ENABLED` 只代表事件订阅 / Stream Bot，不参与主动通知是否配置完成的判断
-- `FEISHU_DOMAIN=lark` 会让 App Bot 主动发送、Stream 长连接和消息回复统一使用 `open.larksuite.com`；飞书国内版使用默认值 `feishu`
-- 如果你做的是应用机器人 / Stream Bot，可直接看文末保留的原流程截图参考
-- App Bot 发送路径复用 `requirements.txt` 中已有的 `lark-oapi>=1.0.0`，标准安装使用 `pip install -r requirements.txt`；参考 [Feishu message create OpenAPI](https://open.feishu.cn/document/server-docs/im-v1/message/create)、[lark-oapi PyPI](https://pypi.org/project/lark-oapi/) 和 [SDK repo](https://github.com/larksuite/oapi-sdk-python)
+주의:
+- `FEISHU_APP_ID` / `FEISHU_APP_SECRET`은 그룹 Webhook 푸시를 직접 활성화하지 않습니다
+- 간단한 그룹 알림은 `FEISHU_WEBHOOK_URL`을 우선 설정하세요
+- Webhook을 사용하지 않을 때 App Bot 능동 푸시에는 `FEISHU_APP_ID`, `FEISHU_APP_SECRET`, `FEISHU_CHAT_ID`를 모두 설정해야 합니다
+- `FEISHU_STREAM_ENABLED`는 이벤트 구독 / Stream Bot만을 의미하며, 능동 알림 설정 완료 여부 판단에는 참여하지 않습니다
+- `FEISHU_DOMAIN=lark`로 설정하면 App Bot 능동 발송, Stream 장기 연결 및 메시지 응답이 모두 `open.larksuite.com`을 사용합니다. Feishu 중국 국내판은 기본값 `feishu`를 사용합니다
+- 애플리케이션 봇 / Stream Bot을 구성하는 경우, 문서 끝에 남겨 둔 기존 절차 스크린샷을 바로 참고하세요
+- App Bot 발송 경로는 `requirements.txt`에 이미 있는 `lark-oapi>=1.0.0`을 재사용하며, 표준 설치는 `pip install -r requirements.txt`를 사용합니다. [Feishu message create OpenAPI](https://open.feishu.cn/document/server-docs/im-v1/message/create), [lark-oapi PyPI](https://pypi.org/project/lark-oapi/) 및 [SDK repo](https://github.com/larksuite/oapi-sdk-python)를 참고하세요
 
-Webhook 和 App Bot 推送的交互卡片可附工作台按钮，配置见[飞书完整指南](../full-guide.md#飞书)。
+Webhook 및 App Bot이 푸시하는 인터랙티브 카드에는 워크벤치 버튼을 붙일 수 있으며, 설정은 [Feishu 전체 가이드](../full-guide.md#feishu飞书)를 참고하세요.
 
-### 文件发送模式（FEISHU_SEND_AS_FILE）
+### 파일 발송 모드(FEISHU_SEND_AS_FILE)
 
-开启后，飞书 App Bot 将报告以 `.md` 文件形式发送，而非文字/卡片消息：
+활성화하면 Feishu App Bot은 리포트를 텍스트/카드 메시지 대신 `.md` 파일 형태로 보냅니다.
 
 ```bash
 FEISHU_SEND_AS_FILE=true
 ```
 
-- **需要应用权限**：`im:message`（发送消息）+ `im:file`（上传文件）
-- **依赖版本**：`lark-oapi>=1.0.0` 需包含 `im.v1.file.create` API（文件上传类）
-- **Webhook 模式**：回退为发送文件内容文本（Webhook 不支持文件上传）
-- **生效范围**：仅对 `route_type="report"` 的报告推送生效；告警、系统通知等不受影响
-- **GitHub Actions 定时任务**：已通过 `.github/workflows/00-daily-analysis.yml` 映射，在 repo Settings → Secrets and variables → Actions 中添加同名变量或 secret 即可启用
-- **配置方式**：支持 `.env` 文件、GitHub Actions Secret/Variable 或 Web/桌面设置页配置
+- **필요한 애플리케이션 권한**: `im:message`(메시지 발송) + `im:file`(파일 업로드)
+- **의존성 버전**: `lark-oapi>=1.0.0`에 `im.v1.file.create` API(파일 업로드 클래스)가 포함되어 있어야 합니다
+- **Webhook 모드**: 파일 내용 텍스트 발송으로 폴백합니다(Webhook은 파일 업로드를 지원하지 않음)
+- **적용 범위**: `route_type="report"`인 리포트 푸시에만 적용되며, 알림, 시스템 공지 등은 영향을 받지 않습니다
+- **GitHub Actions 정기 작업**: 이미 `.github/workflows/00-daily-analysis.yml`로 매핑되어 있으므로, repo Settings → Secrets and variables → Actions에 같은 이름의 변수 또는 secret을 추가하면 활성화됩니다
+- **설정 방법**: `.env` 파일, GitHub Actions Secret/Variable 또는 Web/데스크톱 설정 페이지에서 설정할 수 있습니다
 
-## Webhook 推送的正确配置步骤
+## Webhook 푸시의 올바른 설정 단계
 
-### 1. 在飞书群里创建自定义机器人
+### 1. Feishu 그룹에서 사용자 정의 봇 만들기
 
-路径通常是：
-- 群聊
-- 群设置
-- 群机器人
-- 添加机器人
-- 自定义机器人
+경로는 보통 다음과 같습니다.
+- 그룹 채팅
+- 그룹 설정
+- 그룹 봇
+- 봇 추가
+- 사용자 정의 봇
 
-完成后复制机器人提供的 Webhook URL。
+완료한 후 봇이 제공하는 Webhook URL을 복사합니다.
 
-示例：
+예시:
 
 ```env
 FEISHU_WEBHOOK_URL=https://open.feishu.cn/open-apis/bot/v2/hook/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 ```
 
-### 2. 查看机器人安全设置
+### 2. 봇 보안 설정 확인
 
-飞书群机器人常见有三种安全限制：
+Feishu 그룹 봇에는 흔히 세 가지 보안 제한이 있습니다.
 
-1. 不加任何安全设置
-2. 开启“关键词”
-3. 开启“签名校验”
+1. 보안 설정 없음
+2. "키워드" 활성화
+3. "서명 검증" 활성화
 
-如果你的机器人开启了额外安全项，项目侧也必须同步配置，否则请求会被飞书拒绝。
+봇에서 추가 보안 항목을 활성화했다면 프로젝트 측에서도 함께 설정해야 하며, 그렇지 않으면 Feishu가 요청을 거부합니다.
 
-#### 开启了关键词
+#### 키워드를 활성화한 경우
 
-把飞书里配置的同一个关键词写到：
+Feishu에서 설정한 것과 같은 키워드를 다음에 입력합니다.
 
 ```env
 FEISHU_WEBHOOK_KEYWORD=股票日报
 ```
 
-项目会自动在每条飞书消息前补上这个关键词，你不需要手工改报告模板。
+프로젝트가 모든 Feishu 메시지 앞에 이 키워드를 자동으로 붙이므로, 리포트 템플릿을 수동으로 수정할 필요가 없습니다. (위 `股票日报`(주식 일일 리포트)는 예시 값이며, Feishu에 설정한 키워드와 정확히 같아야 합니다.)
 
-#### 开启了签名校验
+#### 서명 검증을 활성화한 경우
 
-把飞书里显示的 secret 写到：
+Feishu에 표시된 secret을 다음에 입력합니다.
 
 ```env
 FEISHU_WEBHOOK_SECRET=your_sign_secret
 ```
 
-项目会自动按飞书要求为每条消息补 `timestamp` 和 `sign`。
+프로젝트가 Feishu 요구 사항에 따라 모든 메시지에 `timestamp`와 `sign`을 자동으로 추가합니다.
 
-### 3. 启动并验证
+### 3. 시작 및 검증
 
-只要配置了 `FEISHU_WEBHOOK_URL`，通知发送就会走 Webhook 通道。
+`FEISHU_WEBHOOK_URL`만 설정하면 알림 발송은 Webhook 채널을 사용합니다.
 
-如果你还同时填了：
+다음 항목을 함께 입력했더라도:
 
 ```env
 FEISHU_APP_ID=...
 FEISHU_APP_SECRET=...
 ```
 
-也不会影响 Webhook 推送；但它们本身不能替代 `FEISHU_WEBHOOK_URL`。
+Webhook 푸시에는 영향을 주지 않습니다. 다만 이 값들 자체로는 `FEISHU_WEBHOOK_URL`을 대체할 수 없습니다.
 
-如果未配置 Webhook，也可以用 App Bot 主动推送：
+Webhook을 설정하지 않았다면 App Bot 능동 푸시를 사용할 수도 있습니다.
 
 ```env
 FEISHU_APP_ID=cli_xxx
@@ -145,13 +145,13 @@ FEISHU_CHAT_ID=oc_xxx
 FEISHU_RECEIVE_ID_TYPE=chat_id
 ```
 
-此时 `FEISHU_STREAM_ENABLED` 不需要开启；它只用于事件订阅 / Stream Bot。
+이 경우 `FEISHU_STREAM_ENABLED`는 활성화할 필요가 없으며, 이벤트 구독 / Stream Bot에만 사용됩니다.
 
-### 4. 在飞书自动化里配置 Webhook 触发器
+### 4. Feishu 자동화에서 Webhook 트리거 설정
 
-如果你在飞书自动化流程里消费本项目推送的卡片消息，请按下面配置：
+Feishu 자동화 흐름에서 이 프로젝트가 푸시하는 카드 메시지를 사용하려면 다음과 같이 설정하세요.
 
-1. 在创建 Webhook 触发器时，**参数** 填写下面 JSON（`content` 可按需保留占位符）：
+1. Webhook 트리거를 만들 때 **파라미터**에 아래 JSON을 입력합니다(`content`는 필요에 따라 자리 표시자를 유지해도 됨).
 
 ```json
 {
@@ -177,82 +177,82 @@ FEISHU_RECEIVE_ID_TYPE=chat_id
 }
 ```
 
-2. 在 **操作/消息内容** 部分，不要手填纯文本；点击加号选择 **Webhook 触发**，并映射到：
+2. **동작/메시지 내용** 부분에서는 일반 텍스트를 직접 입력하지 말고, 더하기 버튼을 클릭해 **Webhook 트리거**를 선택한 뒤 다음에 매핑합니다.
 
 `card.elements[0].text.content`
 
 ![img_11.png](img_11.png)
 
-## 最常见的失败原因
+## 가장 흔한 실패 원인
 
-### 1. 只填了 `FEISHU_APP_ID` / `FEISHU_APP_SECRET`
+### 1. `FEISHU_APP_ID` / `FEISHU_APP_SECRET`만 입력한 경우
 
-现象：
-- 你觉得“飞书已经配好了”
-- 实际完全收不到群通知
+증상:
+- "Feishu 설정을 마쳤다"고 생각함
+- 실제로는 그룹 알림을 전혀 받지 못함
 
-原因：
-- 这两个变量只是应用凭据；主动推送还需要 `FEISHU_CHAT_ID`，群 Webhook 推送则需要 `FEISHU_WEBHOOK_URL`
+원인:
+- 이 두 변수는 애플리케이션 자격 증명일 뿐입니다. 능동 푸시에는 `FEISHU_CHAT_ID`도 필요하고, 그룹 Webhook 푸시에는 `FEISHU_WEBHOOK_URL`이 필요합니다
 
-正确做法：
-- 简单群推送：补 `FEISHU_WEBHOOK_URL`
-- App Bot 主动推送：补 `FEISHU_CHAT_ID`，并确认应用有发消息权限且机器人在目标群中
+올바른 방법:
+- 간단한 그룹 푸시: `FEISHU_WEBHOOK_URL`을 추가합니다
+- App Bot 능동 푸시: `FEISHU_CHAT_ID`를 추가하고, 애플리케이션에 메시지 발송 권한이 있으며 봇이 대상 그룹에 있는지 확인합니다
 
-### 2. 飞书机器人开启了关键词，但本地没配 `FEISHU_WEBHOOK_KEYWORD`
+### 2. Feishu 봇에서 키워드를 활성화했지만 로컬에 `FEISHU_WEBHOOK_KEYWORD`를 설정하지 않은 경우
 
-现象：
-- 其他 App 能发
-- 本项目发不进去，或者飞书直接返回校验失败
+증상:
+- 다른 App은 메시지를 보낼 수 있음
+- 이 프로젝트는 메시지를 보내지 못하거나, Feishu가 바로 검증 실패를 반환함
 
-正确做法：
-- 把飞书机器人安全设置中的关键词原样填到 `FEISHU_WEBHOOK_KEYWORD`
+올바른 방법:
+- Feishu 봇 보안 설정의 키워드를 그대로 `FEISHU_WEBHOOK_KEYWORD`에 입력합니다
 
-### 3. 飞书机器人开启了签名校验，但本地没配 `FEISHU_WEBHOOK_SECRET`
+### 3. Feishu 봇에서 서명 검증을 활성화했지만 로컬에 `FEISHU_WEBHOOK_SECRET`을 설정하지 않은 경우
 
-现象：
-- Webhook URL 看起来没问题
-- 但飞书返回签名相关错误
+증상:
+- Webhook URL은 문제없어 보임
+- 하지만 Feishu가 서명 관련 오류를 반환함
 
-正确做法：
-- 把机器人 secret 填到 `FEISHU_WEBHOOK_SECRET`
+올바른 방법:
+- 봇 secret을 `FEISHU_WEBHOOK_SECRET`에 입력합니다
 
-### 4. 机器人没在目标群里，或者没有发言权限
+### 4. 봇이 대상 그룹에 없거나 발언 권한이 없는 경우
 
-检查：
-- 机器人是否真的被添加到了目标群
-- 群管理员是否限制了机器人发消息
+확인 사항:
+- 봇이 실제로 대상 그룹에 추가되었는지
+- 그룹 관리자가 봇의 메시지 발송을 제한했는지
 
-### 5. 飞书侧配置了 IP 白名单
+### 5. Feishu 측에 IP 화이트리스트를 설정한 경우
 
-如果你在云服务器、Docker、GitHub Actions 上跑，出口 IP 可能和本地不同。
+클라우드 서버, Docker, GitHub Actions에서 실행하는 경우 출구 IP가 로컬과 다를 수 있습니다.
 
-检查：
-- 飞书机器人是否启用了 IP 白名单
-- 当前运行环境出口 IP 是否在白名单里
+확인 사항:
+- Feishu 봇에서 IP 화이트리스트를 활성화했는지
+- 현재 실행 환경의 출구 IP가 화이트리스트에 있는지
 
-## 建议的最小可用配置
+## 권장 최소 사용 가능 설정
 
-### 无额外安全限制
+### 추가 보안 제한 없음
 
 ```env
 FEISHU_WEBHOOK_URL=https://open.feishu.cn/open-apis/bot/v2/hook/your_hook_token
 ```
 
-### 开启关键词
+### 키워드 활성화
 
 ```env
 FEISHU_WEBHOOK_URL=https://open.feishu.cn/open-apis/bot/v2/hook/your_hook_token
 FEISHU_WEBHOOK_KEYWORD=股票日报
 ```
 
-### 开启签名校验
+### 서명 검증 활성화
 
 ```env
 FEISHU_WEBHOOK_URL=https://open.feishu.cn/open-apis/bot/v2/hook/your_hook_token
 FEISHU_WEBHOOK_SECRET=your_sign_secret
 ```
 
-### 同时开启关键词和签名
+### 키워드와 서명 동시 활성화
 
 ```env
 FEISHU_WEBHOOK_URL=https://open.feishu.cn/open-apis/bot/v2/hook/your_hook_token
@@ -260,20 +260,20 @@ FEISHU_WEBHOOK_SECRET=your_sign_secret
 FEISHU_WEBHOOK_KEYWORD=股票日报
 ```
 
-## 排查顺序建议
+## 권장 문제 해결 순서
 
-1. 先确认你要的是“群 Webhook 推送”还是“应用 / Stream Bot”
-2. 只做简单群推送时，先保证 `FEISHU_WEBHOOK_URL` 已配置
-3. 不用 Webhook 而走 App Bot 主动推送时，确认 `FEISHU_APP_ID` / `FEISHU_APP_SECRET` / `FEISHU_CHAT_ID` 三项齐全
-4. 回到飞书机器人安全设置，确认是否启用了关键词或签名
-5. 若启用了，就补齐 `FEISHU_WEBHOOK_KEYWORD` / `FEISHU_WEBHOOK_SECRET`
-6. 最后再检查机器人是否在群里、是否有权限、是否命中 IP 白名单
+1. 먼저 원하는 것이 "그룹 Webhook 푸시"인지 "애플리케이션 / Stream Bot"인지 확인합니다
+2. 간단한 그룹 푸시만 한다면 먼저 `FEISHU_WEBHOOK_URL`이 설정되어 있는지 확인합니다
+3. Webhook 대신 App Bot 능동 푸시를 사용한다면 `FEISHU_APP_ID` / `FEISHU_APP_SECRET` / `FEISHU_CHAT_ID` 세 항목이 모두 있는지 확인합니다
+4. Feishu 봇 보안 설정으로 돌아가 키워드나 서명이 활성화되어 있는지 확인합니다
+5. 활성화되어 있다면 `FEISHU_WEBHOOK_KEYWORD` / `FEISHU_WEBHOOK_SECRET`을 채웁니다
+6. 마지막으로 봇이 그룹에 있는지, 권한이 있는지, IP 화이트리스트에 걸리는지 확인합니다
 
-## 附：应用 / Stream Bot 原流程截图参考
+## 부록: 애플리케이션 / Stream Bot 기존 절차 스크린샷 참고
 
-如果你不是单纯做群 Webhook 推送，而是要继续配置飞书应用、长连接机器人或云文档，可以参考下面这组原截图。
+단순한 그룹 Webhook 푸시가 아니라 Feishu 애플리케이션, 장기 연결 봇 또는 클라우드 문서를 계속 설정하려면 아래의 기존 스크린샷을 참고할 수 있습니다.
 
-### 1. 创建应用
+### 1. 애플리케이션 생성
 
 https://open.feishu.cn/document/develop-an-echo-bot/introduction
 
@@ -281,18 +281,18 @@ https://open.feishu.cn/document/develop-an-echo-bot/introduction
 
 ![img_8.png](img_8.png)
 
-### 2. 获取密钥
+### 2. 키 가져오기
 
 ![img_7.png](img_7.png)
 
-### 3. 发布应用
+### 3. 애플리케이션 게시
 
 ![img_5.png](img_5.png)
 
-### 4. 在飞书中打开应用
+### 4. Feishu에서 애플리케이션 열기
 
 ![img_9.png](img_9.png)
 
-### 5. 消息交互
+### 5. 메시지 상호작용
 
 ![img_10.png](img_10.png)

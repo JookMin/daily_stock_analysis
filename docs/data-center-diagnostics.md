@@ -1,32 +1,32 @@
-# 数据中心
+# 데이터 센터
 
-Web 数据中心位于 `/data`，用于只读查看数据源能力、数据集质量与运行时优先级。页面只消费 `GET /api/v1/data/overview`，不读取系统配置原始值，也不自行拼接 screening、provider 或配置探针。
+Web 데이터 센터는 `/data`에 위치하며, 데이터 소스 기능, 데이터셋 품질 및 런타임 우선순위를 읽기 전용으로 확인하는 데 사용됩니다. 페이지는 `GET /api/v1/data/overview`만 사용하며, 시스템 설정 원본 값을 읽거나 screening, provider 또는 설정 프로브를 자체적으로 조합하지 않습니다.
 
-## 页面内容
+## 페이지 내용
 
-- Provider 能力：卡片展示运行状态及 `dataset_markets` 给出的精确数据集/市场支持关系；页面顶部汇总已配置的 Provider 数量，不在卡片中单独展示 enabled/configured 标志。
-- 数据集质量：`ok`、`degraded`、`partial`、`unconfigured`、`unavailable`、`unknown`、`stale`，以及当前来源、最近成功时间和脱敏诊断。
-- 路由优先级：每个运行场景的 provider 顺序及其配置来源。
-- Overview warnings：接口认为需要关注、但不应阻断其他块展示的警告代码。
+- Provider 기능: 카드에 실행 상태와 `dataset_markets`가 제공하는 정확한 데이터셋/시장 지원 관계를 표시합니다. 페이지 상단에는 설정된 Provider 수를 요약하며, 카드에 enabled/configured 플래그를 따로 표시하지 않습니다.
+- 데이터셋 품질: `ok`, `degraded`, `partial`, `unconfigured`, `unavailable`, `unknown`, `stale` 및 현재 출처, 최근 성공 시각과 마스킹된 진단 정보.
+- 라우팅 우선순위: 각 실행 시나리오의 provider 순서와 그 설정 출처.
+- Overview warnings: 인터페이스가 주의가 필요하다고 판단하지만 다른 블록의 표시를 막아서는 안 되는 경고 코드.
 
-## 状态边界
+## 상태 경계
 
-- 页面不会根据“已知 provider 名称”把冷启动状态推断为 `ok`；后端返回 `unknown` 时原样展示。
-- 页面不会把 Provider 的 `markets` 与 `datasets` 计算笛卡尔积；精确支持范围以 `dataset_markets` 为准。
-- 多市场数据集使用不同 provider 时，顶层 `source` 合法地为空；页面会读取 `coverage.markets`，按市场展示实际来源，而不是显示成 `--`。
-- Overview 请求失败时整页显示可重试错误；接口成功但 provider/dataset 均为空时显示 empty 状态。
-- 单个 provider 或 dataset 的 `partial`、`unknown`、`stale`、`unavailable` 只影响对应条目，其余条目继续展示。
+- 페이지는 "알려진 provider 이름"을 근거로 콜드 스타트 상태를 `ok`로 추론하지 않으며, 백엔드가 `unknown`을 반환하면 그대로 표시합니다.
+- 페이지는 Provider의 `markets`와 `datasets`의 데카르트 곱을 계산하지 않으며, 정확한 지원 범위는 `dataset_markets`를 기준으로 합니다.
+- 다중 시장 데이터셋이 서로 다른 provider를 사용할 경우 최상위 `source`가 비어 있는 것은 정상입니다. 페이지는 `coverage.markets`를 읽어 시장별 실제 출처를 표시하며, `--`로 표시하지 않습니다.
+- Overview 요청이 실패하면 페이지 전체에 재시도 가능한 오류를 표시하며, 인터페이스는 성공했지만 provider/dataset가 모두 비어 있으면 empty 상태를 표시합니다.
+- 개별 provider 또는 dataset의 `partial`, `unknown`, `stale`, `unavailable`은 해당 항목에만 영향을 주며, 나머지 항목은 계속 표시됩니다.
 
-## 安全边界
+## 보안 경계
 
-该页面不调用 `/api/v1/system/config`，不展示 API Key、Token、Cookie 或原始环境变量。需要修改配置时仅跳转到 Settings，由现有配置脱敏和权限边界负责处理。
+이 페이지는 `/api/v1/system/config`를 호출하지 않으며, API Key, Token, Cookie 또는 원본 환경 변수를 표시하지 않습니다. 설정을 수정해야 할 때는 Settings로만 이동하며, 기존 설정 마스킹 및 권한 경계가 처리를 담당합니다.
 
-## 验证与回滚
+## 검증 및 롤백
 
-前端测试使用与 `DataCapabilityOverviewResponse` 同形的 payload，覆盖 success、cold-start unknown、warning、empty、error 和 retry。回滚页面时可移除 `/data` 路由、导航、API/type、页面及文档；后端 capability 契约不受影响。
+프런트엔드 테스트는 `DataCapabilityOverviewResponse`와 동일한 형태의 payload를 사용하여 success, cold-start unknown, warning, empty, error 및 retry를 다룹니다. 페이지를 롤백할 때는 `/data` 라우트, 내비게이션, API/type, 페이지 및 문서를 제거하면 되며, 백엔드 capability 계약에는 영향이 없습니다.
 
-## 浏览器验收
+## 브라우저 인수 테스트
 
-`cd apps/dsa-web && npx playwright test --config playwright.fixture.config.ts` 使用固定 API fixture 渲染真实页面，不依赖后端服务或密钥。CI 的 `web-gate` 安装 Chromium、执行验收，并将截图上传为 `web-ui-evidence-<head SHA>` artifact（保留 30 天）；截图不提交到仓库。该验收验证页面交互和展示，不代表实时 provider/LLM 可用性。
+`cd apps/dsa-web && npx playwright test --config playwright.fixture.config.ts`는 고정 API fixture를 사용해 실제 페이지를 렌더링하며, 백엔드 서비스나 키에 의존하지 않습니다. CI의 `web-gate`는 Chromium을 설치하고 인수 테스트를 실행한 뒤 스크린샷을 `web-ui-evidence-<head SHA>` artifact(30일 보관)로 업로드하며, 스크린샷은 저장소에 커밋하지 않습니다. 이 인수 테스트는 페이지 상호작용과 표시를 검증할 뿐, 실시간 provider/LLM 가용성을 의미하지는 않습니다.
 
-桌面导航在短窗口中仅滚动链接列表，主题、语言与退出控件保留在可见区域；主题菜单不进入滚动裁剪容器。浏览器验收包括 1280×720、认证与选股均开启时的设置/退出可达性、主题菜单及取消退出。
+데스크톱 내비게이션은 짧은 창에서 링크 목록만 스크롤되며, 테마, 언어 및 로그아웃 컨트롤은 보이는 영역에 유지됩니다. 테마 메뉴는 스크롤 클리핑 컨테이너에 들어가지 않습니다. 브라우저 인수 테스트에는 1280×720, 인증과 종목 스크리닝이 모두 활성화된 상태에서의 설정/로그아웃 접근성, 테마 메뉴 및 로그아웃 취소가 포함됩니다.

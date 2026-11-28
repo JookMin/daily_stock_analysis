@@ -2,8 +2,10 @@ import type { UiLanguage } from '../i18n/uiText';
 
 export const UI_LANGUAGE_STORAGE_KEY = 'dsa.uiLanguage';
 
+export const SUPPORTED_UI_LANGUAGES: readonly UiLanguage[] = ['zh', 'en', 'ko'];
+
 export function normalizeUiLanguage(value?: string | null): UiLanguage | null {
-  if (value === 'zh' || value === 'en') {
+  if (value === 'zh' || value === 'en' || value === 'ko') {
     return value;
   }
   return null;
@@ -58,6 +60,9 @@ function getBrowserUiLanguage(navigatorLike?: Pick<Navigator, 'language' | 'lang
     }
     if (normalized.startsWith('en')) {
       return 'en';
+    }
+    if (normalized.startsWith('ko')) {
+      return 'ko';
     }
   }
 

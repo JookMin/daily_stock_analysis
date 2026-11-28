@@ -33,7 +33,15 @@ import {
 } from '../components/settings';
 import { formatWebBuildTime, WEB_BUILD_INFO } from '../utils/constants';
 import { parseStockListValue } from '../utils/stockList';
-import { getCategoryDescription, getCategoryTitle, getFieldDescriptionZh, getFieldTitleZh } from '../utils/systemConfigI18n';
+import {
+  getCategoryDescription,
+  getCategoryTitle,
+  getFieldDescription,
+  getFieldDescriptionZh,
+  getFieldTitle,
+  getFieldTitleZh,
+} from '../utils/systemConfigI18n';
+import { getUiLocale, pickText } from '../i18n/pickText';
 import { getSettingsHelpContent } from '../locales/settingsHelp';
 import type {
   ConfigValidationIssue,
@@ -497,7 +505,7 @@ function formatSchedulerTimestamp(value: string | null | undefined, language: Ui
     return value;
   }
 
-  return new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'zh-CN', {
+  return new Intl.DateTimeFormat(getUiLocale(language), {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
@@ -1078,13 +1086,19 @@ const SettingsPage: React.FC = () => {
           continue;
         }
         const localizationKey = item.schema?.key ?? item.key;
+        const fallbackTitle = item.schema?.title ?? item.key;
         const localizedTitle = uiLanguage === 'zh'
-          ? getFieldTitleZh(localizationKey, getFieldTitleZh(item.key, item.schema?.title ?? item.key))
-          : (item.schema?.title ?? item.key);
+          ? getFieldTitleZh(localizationKey, getFieldTitleZh(item.key, fallbackTitle))
+          : uiLanguage === 'ko'
+            ? getFieldTitle(localizationKey, getFieldTitle(item.key, fallbackTitle, 'ko'), 'ko')
+            : fallbackTitle;
         const helpContent = getSettingsHelpContent(item.schema?.helpKey, item.schema?.description, uiLanguage);
         const localizedDescription = uiLanguage === 'en'
           ? helpContent?.summary ?? item.schema?.description ?? ''
-          : getFieldDescriptionZh(localizationKey, getFieldDescriptionZh(item.key, item.schema?.description));
+          : uiLanguage === 'ko'
+            ? helpContent?.summary
+              || getFieldDescription(localizationKey, getFieldDescription(item.key, item.schema?.description, 'ko'), 'ko')
+            : getFieldDescriptionZh(localizationKey, getFieldDescriptionZh(item.key, item.schema?.description));
         const haystack = [
           item.key,
           item.schema?.title ?? '',
@@ -1320,9 +1334,11 @@ const SettingsPage: React.FC = () => {
   const shouldGuardActiveConfigPanel = activeCategory === 'notification' || activeCategory === 'agent';
   const activeConfigPanelErrorTitle = activeCategory === 'agent' ? t('settings.agentSettings') : t('settings.notificationSettings');
   const settingsPanelDiagnosticHint = isDesktopRuntime
-    ? uiLanguage === 'en'
-      ? <>Check and provide the desktop log <code>desktop.log</code>, plus the release version, Windows version, and trigger path.</>
-      : <>请查看并提供桌面端日志 <code>desktop.log</code>，同时补充 release 版本、Windows 版本和触发入口。</>
+    ? pickText<React.ReactNode>(uiLanguage, {
+      zh: <>请查看并提供桌面端日志 <code>desktop.log</code>，同时补充 release 版本、Windows 版本和触发入口。</>,
+      en: <>Check and provide the desktop log <code>desktop.log</code>, plus the release version, Windows version, and trigger path.</>,
+      ko: <>데스크톱 로그 <code>desktop.log</code>를 확인해 제공하고, 릴리스 버전, Windows 버전, 발생 경로도 함께 알려 주세요.</>,
+    })
     : t('settings.diagnosticHintWeb');
   const activeCategoryTitle = getCategoryTitle(activeCategory as SystemConfigCategory, t('settings.activePanelTitle'), uiLanguage);
   const activeCategoryDescription = getCategoryDescription(activeCategory as SystemConfigCategory, '', uiLanguage);
@@ -1596,7 +1612,7 @@ const SettingsPage: React.FC = () => {
                 onSelectCategory={setActiveCategory}
                 onEditStockList={handleEditSetupStockList}
                 onRunSmoke={handleRunSetupSmoke}
-                listSeparator={uiLanguage === 'en' ? ', ' : '、'}
+                listSeparator={pickText(uiLanguage, { zh: '、', en: ', ', ko: ', ' })}
                 t={t}
               />
             ) : null}

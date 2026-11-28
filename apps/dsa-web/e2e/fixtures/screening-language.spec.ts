@@ -47,6 +47,7 @@ test('switches language during a screening run and on its completed results', as
   await runButton.click();
   await expect(page.getByText('Loading the market snapshot · 25%')).toBeVisible();
   await page.getByRole('button', { name: 'Switch UI language' }).click();
+  await page.getByRole('menuitemradio', { name: '中文' }).click();
   await expect(page.getByText('正在读取全市场快照 · 25%')).toBeVisible();
   expect(polls).toBe(1);
   finishRun = true;
@@ -55,6 +56,7 @@ test('switches language during a screening run and on its completed results', as
   await expect(page.getByText('1.00 亿', { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('stock-screening-zh.png'), animations: 'disabled' });
   await page.getByRole('button', { name: '切换界面语言' }).click();
+  await page.getByRole('menuitemradio', { name: 'English' }).click();
   await expect(page.getByRole('heading', { name: 'Screening results' })).toBeVisible();
   await expect(page.getByText('100.00 M', { exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: '贵州茅台' })).toBeVisible();

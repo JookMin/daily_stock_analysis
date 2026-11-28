@@ -119,6 +119,7 @@ describe('UiLanguageContext', () => {
     expect(screen.getByText('界面语言')).toBeInTheDocument();
 
     fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'English' }));
 
     expect(localStorage.getItem(UI_LANGUAGE_STORAGE_KEY)).toBe('en');
     expect(screen.getByRole('button', { name: 'Switch UI language' })).toBeInTheDocument();

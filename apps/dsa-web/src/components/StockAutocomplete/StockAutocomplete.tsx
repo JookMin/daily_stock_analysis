@@ -10,6 +10,7 @@ import type { KeyboardEvent } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
+import { pickText } from '../../i18n/pickText';
 import { useStockIndex } from '../../hooks/useStockIndex';
 import { useAutocomplete } from '../../hooks/useAutocomplete';
 import { SuggestionsList } from './SuggestionsList';
@@ -51,7 +52,7 @@ function FallbackInput({
   className,
 }: StockAutocompleteProps) {
   const { language } = useUiLanguage();
-  const resolvedPlaceholder = placeholder ?? (language === 'en' ? 'Enter stock code or name' : '输入股票代码或名称');
+  const resolvedPlaceholder = placeholder ?? pickText(language, { zh: '输入股票代码或名称', en: 'Enter stock code or name', ko: '종목 코드 또는 이름 입력' });
 
   return (
     <input
@@ -116,7 +117,7 @@ function StockAutocompleteInner({
   className,
 }: StockAutocompleteProps) {
   const { language } = useUiLanguage();
-  const resolvedPlaceholder = placeholder ?? (language === 'en' ? 'Enter stock code or name' : '输入股票代码或名称');
+  const resolvedPlaceholder = placeholder ?? pickText(language, { zh: '输入股票代码或名称', en: 'Enter stock code or name', ko: '종목 코드 또는 이름 입력' });
   const { index, loading, fallback } = useStockIndex();
   const {
     // query,

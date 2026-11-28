@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Search, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
+import { pickText } from '../../i18n/pickText';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -15,23 +16,25 @@ interface PaletteItem {
   titleEn: string;
   subtitleZh: string;
   subtitleEn: string;
+  titleKo: string;
+  subtitleKo: string;
   keywords: string;
   to: string;
 }
 
 const STATIC_COMMANDS: PaletteItem[] = [
-  { id: 'nav-home', titleZh: '首页工作台', titleEn: 'Home Dashboard', subtitleZh: '分析与决策报告主工作台', subtitleEn: 'Single-stock analysis & reports', keywords: 'home dashboard report 首页 报告 分析', to: '/' },
-  { id: 'nav-chat', titleZh: '策略问股 Agent', titleEn: 'Agent Ask Chat', subtitleZh: '20 种内置策略多轮对话分析', subtitleEn: 'Multi-turn strategy Q&A', keywords: 'chat ask agent strategy 问股 策略 对话', to: '/chat' },
-  { id: 'nav-screening', titleZh: '智能选股', titleEn: 'Stock Screening', subtitleZh: '多因子与自然语言条件筛选', subtitleEn: 'Multi-factor & NL screening', keywords: 'screening filter quant 选股 筛选', to: '/screening' },
-  { id: 'nav-portfolio', titleZh: '真实持仓与风控', titleEn: 'Portfolio & Risk', subtitleZh: '账户快照、相关性压力测试与仓位计算', subtitleEn: 'Holdings, correlation & risk control', keywords: 'portfolio holdings risk stress 持仓 组合 风险 压力测试', to: '/portfolio' },
-  { id: 'nav-signals', titleZh: 'AI 决策信号池', titleEn: 'AI Decision Signals', subtitleZh: '结构化信号与止盈止损跟踪', subtitleEn: 'Tracked AI signals & outcomes', keywords: 'signals decision 建议 信号', to: '/decision-signals' },
-  { id: 'nav-backtest', titleZh: '历史回测', titleEn: 'Backtest', subtitleZh: 'T+N 历史胜率与方向验证', subtitleEn: 'Historical outcome evaluation', keywords: 'backtest 回测 胜率', to: '/backtest' },
-  { id: 'nav-alerts', titleZh: '实时告警中心', titleEn: 'Alerts', subtitleZh: '价格与观点失效盯盘触发器', subtitleEn: 'Price & thesis watch rules', keywords: 'alerts monitor 告警 盯盘 监控', to: '/alerts' },
-  { id: 'nav-data', titleZh: '数据源中心', titleEn: 'Data Center', subtitleZh: '行情源可用性与优先级诊断', subtitleEn: 'Quote & news source diagnostics', keywords: 'data provider quote 数据中心 行情', to: '/data' },
-  { id: 'nav-usage', titleZh: 'Token 用量监控', titleEn: 'Token Usage', subtitleZh: 'LLM 调用统计与费用核算', subtitleEn: 'LLM calls & token accounting', keywords: 'usage token llm cost 用量 统计', to: '/usage' },
-  { id: 'nav-settings', titleZh: '系统设置', titleEn: 'Settings', subtitleZh: '全局参数搜索与系统体检', subtitleEn: 'System configuration & Doctor', keywords: 'settings config env doctor 设置 配置 体检', to: '/settings' },
-  { id: 'cfg-llm', titleZh: '设置 -> AI 模型接入', titleEn: 'Settings -> AI Models', subtitleZh: '管理 Gemini / DeepSeek / Modelflare / 多渠道', subtitleEn: 'Configure LLM channels & keys', keywords: 'llm model api key gemini deepseek modelflare 模型 渠道', to: '/settings?category=ai_model' },
-  { id: 'cfg-notify', titleZh: '设置 -> 推送通知', titleEn: 'Settings -> Notifications', subtitleZh: '配置微信/飞书/Telegram/Discord 并一键测试', subtitleEn: 'Configure & test webhooks', keywords: 'notify webhook wechat feishu telegram discord 通知 推送 飞书 微信', to: '/settings?category=notification' },
+  { id: 'nav-home', titleZh: '首页工作台', titleEn: 'Home Dashboard', subtitleZh: '分析与决策报告主工作台', subtitleEn: 'Single-stock analysis & reports', titleKo: '홈 대시보드', subtitleKo: '종목 분석 및 리포트', keywords: 'home dashboard report 首页 报告 分析', to: '/' },
+  { id: 'nav-chat', titleZh: '策略问股 Agent', titleEn: 'Agent Ask Chat', subtitleZh: '20 种内置策略多轮对话分析', subtitleEn: 'Multi-turn strategy Q&A', titleKo: '전략 종목 질의 Agent', subtitleKo: '20가지 내장 전략 멀티턴 대화 분석', keywords: 'chat ask agent strategy 问股 策略 对话', to: '/chat' },
+  { id: 'nav-screening', titleZh: '智能选股', titleEn: 'Stock Screening', subtitleZh: '多因子与自然语言条件筛选', subtitleEn: 'Multi-factor & NL screening', titleKo: '종목 스크리닝', subtitleKo: '멀티 팩터 및 자연어 조건 스크리닝', keywords: 'screening filter quant 选股 筛选', to: '/screening' },
+  { id: 'nav-portfolio', titleZh: '真实持仓与风控', titleEn: 'Portfolio & Risk', subtitleZh: '账户快照、相关性压力测试与仓位计算', subtitleEn: 'Holdings, correlation & risk control', titleKo: '보유 포지션 및 리스크', subtitleKo: '계좌 스냅샷, 상관관계 스트레스 테스트 및 포지션 계산', keywords: 'portfolio holdings risk stress 持仓 组合 风险 压力测试', to: '/portfolio' },
+  { id: 'nav-signals', titleZh: 'AI 决策信号池', titleEn: 'AI Decision Signals', subtitleZh: '结构化信号与止盈止损跟踪', subtitleEn: 'Tracked AI signals & outcomes', titleKo: 'AI 의사결정 시그널', subtitleKo: '구조화 시그널 및 손절/익절 추적', keywords: 'signals decision 建议 信号', to: '/decision-signals' },
+  { id: 'nav-backtest', titleZh: '历史回测', titleEn: 'Backtest', subtitleZh: 'T+N 历史胜率与方向验证', subtitleEn: 'Historical outcome evaluation', titleKo: '백테스트', subtitleKo: 'T+N 과거 승률 및 방향 검증', keywords: 'backtest 回测 胜率', to: '/backtest' },
+  { id: 'nav-alerts', titleZh: '实时告警中心', titleEn: 'Alerts', subtitleZh: '价格与观点失效盯盘触发器', subtitleEn: 'Price & thesis watch rules', titleKo: '실시간 알림 센터', subtitleKo: '가격 및 투자 논리 무효화 감시 트리거', keywords: 'alerts monitor 告警 盯盘 监控', to: '/alerts' },
+  { id: 'nav-data', titleZh: '数据源中心', titleEn: 'Data Center', subtitleZh: '行情源可用性与优先级诊断', subtitleEn: 'Quote & news source diagnostics', titleKo: '데이터 소스 센터', subtitleKo: '시세 소스 가용성 및 우선순위 진단', keywords: 'data provider quote 数据中心 行情', to: '/data' },
+  { id: 'nav-usage', titleZh: 'Token 用量监控', titleEn: 'Token Usage', subtitleZh: 'LLM 调用统计与费用核算', subtitleEn: 'LLM calls & token accounting', titleKo: 'Token 사용량 모니터링', subtitleKo: 'LLM 호출 통계 및 비용 집계', keywords: 'usage token llm cost 用量 统计', to: '/usage' },
+  { id: 'nav-settings', titleZh: '系统设置', titleEn: 'Settings', subtitleZh: '全局参数搜索与系统体检', subtitleEn: 'System configuration & Doctor', titleKo: '시스템 설정', subtitleKo: '전역 설정 검색 및 시스템 점검', keywords: 'settings config env doctor 设置 配置 体检', to: '/settings' },
+  { id: 'cfg-llm', titleZh: '设置 -> AI 模型接入', titleEn: 'Settings -> AI Models', subtitleZh: '管理 Gemini / DeepSeek / Modelflare / 多渠道', subtitleEn: 'Configure LLM channels & keys', titleKo: '설정 -> AI 모델 연동', subtitleKo: 'Gemini / DeepSeek / Modelflare / 멀티 채널 관리', keywords: 'llm model api key gemini deepseek modelflare 模型 渠道', to: '/settings?category=ai_model' },
+  { id: 'cfg-notify', titleZh: '设置 -> 推送通知', titleEn: 'Settings -> Notifications', subtitleZh: '配置微信/飞书/Telegram/Discord 并一键测试', subtitleEn: 'Configure & test webhooks', titleKo: '설정 -> 푸시 알림', subtitleKo: 'WeChat/Feishu/Telegram/Discord 설정 및 원클릭 테스트', keywords: 'notify webhook wechat feishu telegram discord 通知 推送 飞书 微信', to: '/settings?category=notification' },
 ];
 
 const TICKER_PATTERN = /^[A-Za-z0-9.]{2,12}$/;
@@ -108,11 +111,11 @@ const CommandPaletteDialog: React.FC<{ onClose: () => void }> = ({ onClose }) =>
     const list: Array<{ id: string; title: string; subtitle: string; to: string; isTicker?: boolean }> = [];
 
     for (const cmd of STATIC_COMMANDS) {
-      const title = language === 'en' ? cmd.titleEn : cmd.titleZh;
-      const subtitle = language === 'en' ? cmd.subtitleEn : cmd.subtitleZh;
+      const title = pickText(language, { zh: cmd.titleZh, en: cmd.titleEn, ko: cmd.titleKo });
+      const subtitle = pickText(language, { zh: cmd.subtitleZh, en: cmd.subtitleEn, ko: cmd.subtitleKo });
       if (
         !lowered
-        || `${cmd.titleZh} ${cmd.titleEn} ${cmd.subtitleZh} ${cmd.subtitleEn} ${cmd.keywords}`.toLowerCase().includes(lowered)
+        || `${cmd.titleZh} ${cmd.titleEn} ${cmd.titleKo} ${cmd.subtitleZh} ${cmd.subtitleEn} ${cmd.subtitleKo} ${cmd.keywords}`.toLowerCase().includes(lowered)
       ) {
         list.push({ id: cmd.id, title, subtitle, to: cmd.to });
       }

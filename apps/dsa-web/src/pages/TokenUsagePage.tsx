@@ -4,6 +4,7 @@ import { usageApi, type UsageDashboard, type UsageModelBreakdown, type UsagePeri
 import type { ParsedApiError } from '../api/error';
 import { ApiErrorAlert, AppPage, Card, EmptyState, PageHeader, StatCard } from '../components/common';
 import { useUiLanguage } from '../contexts/UiLanguageContext';
+import { getUiLocale } from '../i18n/pickText';
 import type { UiLanguage, UiTextKey, UiTextParams } from '../i18n/uiText';
 import { cn } from '../utils/cn';
 
@@ -24,7 +25,7 @@ const CALL_TYPE_LABEL_KEYS: Record<string, UiTextKey> = {
 };
 
 function getLocale(language: UiLanguage): string {
-  return language === 'en' ? 'en-US' : 'zh-CN';
+  return getUiLocale(language);
 }
 
 function formatNumber(value: number | null | undefined, language: UiLanguage): string {

@@ -1,127 +1,127 @@
-# 贡献指南
+# 기여 가이드
 
-感谢你对本项目的关注！欢迎任何形式的贡献。
+이 프로젝트에 관심을 가져 주셔서 감사합니다! 어떤 형태의 기여든 환영합니다.
 
-## 🐛 报告 Bug
+## 🐛 Bug 보고
 
-1. 先搜索 [Issues](https://github.com/ZhuLinsen/daily_stock_analysis/issues) 确认问题未被报告
-2. 使用 Bug Report 模板创建新 Issue
-3. 提供详细的复现步骤和环境信息
+1. 먼저 [Issues](https://github.com/ZhuLinsen/daily_stock_analysis/issues)를 검색하여 문제가 이미 보고되지 않았는지 확인합니다
+2. Bug Report 템플릿을 사용하여 새 Issue를 생성합니다
+3. 자세한 재현 단계와 환경 정보를 제공합니다
 
-## 💡 功能建议
+## 💡 기능 제안
 
-1. 先搜索 Issues 确认建议未被提出
-2. 使用 Feature Request 模板创建新 Issue
-3. 详细描述你的使用场景和期望功能
+1. 먼저 Issues를 검색하여 제안이 이미 제기되지 않았는지 확인합니다
+2. Feature Request 템플릿을 사용하여 새 Issue를 생성합니다
+3. 사용 시나리오와 기대하는 기능을 자세히 설명합니다
 
-## 🔧 提交代码
+## 🔧 코드 제출
 
-### 开发环境
+### 개발 환경
 
 ```bash
-# 克隆仓库
+# 저장소 클론
 git clone https://github.com/ZhuLinsen/daily_stock_analysis.git
 cd daily_stock_analysis
 
-# 创建虚拟环境
+# 가상 환경 생성
 python -m venv venv
 source venv/bin/activate  # Linux/Mac
 # venv\Scripts\activate   # Windows
 
-# 安装依赖
+# 의존성 설치
 pip install -r requirements.txt
 
-# 配置环境变量
+# 환경 변수 설정
 cp .env.example .env
 ```
 
-### 提交流程
+### 제출 절차
 
-1. Fork 本仓库
-2. 创建特性分支：`git checkout -b feature/your-feature`
-3. 提交改动：`git commit -m 'feat: add some feature'`
-4. 推送分支：`git push origin feature/your-feature`
-5. 创建 Pull Request
+1. 이 저장소를 Fork합니다
+2. 기능 브랜치 생성: `git checkout -b feature/your-feature`
+3. 변경 사항 커밋: `git commit -m 'feat: add some feature'`
+4. 브랜치 푸시: `git push origin feature/your-feature`
+5. Pull Request를 생성합니다
 
-用 PR 标题描述合入后发生的变化，在正文写清谁受益、哪些入口受影响，以及如何验证。Web、桌面端或报告有展示变化时，附上对应页面或报告的截图。发布说明按合入 PR 的标题和标签自动汇总，维护者确认分类并归档，贡献者无需手写 `docs/CHANGELOG.md`。
+PR 제목에는 병합 후 달라지는 점을 설명하고, 본문에는 누가 혜택을 받는지, 어떤 진입점이 영향을 받는지, 어떻게 검증하는지를 명확히 작성합니다. Web, 데스크톱 또는 리포트에 표시 변화가 있으면 해당 페이지나 리포트의 스크린샷을 첨부합니다. 릴리스 노트는 병합된 PR의 제목과 라벨에 따라 자동으로 취합되며, 메인테이너가 분류를 확인하고 보관하므로 기여자는 `docs/CHANGELOG.md`를 직접 작성할 필요가 없습니다.
 
-### Commit 规范
+### Commit 규칙
 
-使用 [Conventional Commits](https://www.conventionalcommits.org/) 规范：
+[Conventional Commits](https://www.conventionalcommits.org/) 규칙을 사용합니다:
 
 ```
-feat: 新功能
-fix: Bug 修复
-docs: 文档更新
-style: 代码格式（不影响功能）
-refactor: 重构
-perf: 性能优化
-test: 测试相关
-chore: 构建/工具相关
+feat: 새 기능
+fix: Bug 수정
+docs: 문서 업데이트
+style: 코드 형식(기능에 영향 없음)
+refactor: 리팩터링
+perf: 성능 최적화
+test: 테스트 관련
+chore: 빌드/도구 관련
 ```
 
-示例：
+예시:
 ```
-feat: 添加钉钉机器人支持
-fix: 修复 429 限流重试逻辑
-docs: 更新 README 部署说明
+feat: DingTalk 봇 지원 추가
+fix: 429 속도 제한 재시도 로직 수정
+docs: README 배포 설명 업데이트
 ```
 
-### 代码规范
+### 코드 규칙
 
-- Python 代码遵循 PEP 8
-- 运行日志（`logger.*` / `logging.*`）统一使用简洁英文；用户可见报告、推送通知与机器人回复保留多语言配置
-- 函数和类需要添加 docstring
-- 重要逻辑添加注释
-- 新功能需要更新相关文档
+- Python 코드는 PEP 8을 따릅니다
+- 실행 로그(`logger.*` / `logging.*`)는 간결한 영어로 통일하며, 사용자에게 보이는 리포트, 푸시 알림, 봇 응답은 다국어 설정을 유지합니다
+- 함수와 클래스에는 docstring을 추가해야 합니다
+- 중요한 로직에는 주석을 추가합니다
+- 새 기능은 관련 문서를 업데이트해야 합니다
 
-### CI 自动检查
+### CI 자동 검사
 
-提交 PR 后，CI 会自动运行以下检查：
+PR을 제출하면 CI가 다음 검사를 자동으로 실행합니다:
 
-仅修改普通 `docs/**`、非治理类 Markdown 或 `LICENSE` 时，CI 保留轻量的变更检测、治理校验和门禁汇总，但跳过 3 个后端测试 shard、Docker、Web 与桌面打包。被离线测试直接读取的契约文档、静态 API 规格与 Markdown fixture 仍会触发后端测试。`AGENTS.md`、`.github/instructions/**`、`.agents/skills/**` 等治理资产仍会由 `ai-governance` 校验；配置、依赖、工作流等会影响运行的文本文件仍执行对应完整检查。
+일반 `docs/**`, 거버넌스 관련이 아닌 Markdown 또는 `LICENSE`만 수정한 경우 CI는 경량 변경 감지, 거버넌스 검사, 게이트 집계는 유지하되 3개의 백엔드 테스트 shard, Docker, Web, 데스크톱 패키징은 건너뜁니다. 오프라인 테스트가 직접 읽는 계약 문서, 정적 API 명세, Markdown fixture는 여전히 백엔드 테스트를 트리거합니다. `AGENTS.md`, `.github/instructions/**`, `.agents/skills/**` 등 거버넌스 자산은 여전히 `ai-governance`로 검사되며, 설정, 의존성, 워크플로 등 실행에 영향을 주는 텍스트 파일은 여전히 해당하는 전체 검사를 실행합니다.
 
-| 检查项 | 说明 | 必须通过 |
+| 검사 항목 | 설명 | 필수 통과 |
 |--------|------|:--------:|
-| backend-gate | `scripts/ci_gate.sh`（py_compile + flake8 严重错误 + 本地核心脚本 + offline pytest） | ✅ |
-| docker-build | Docker 镜像构建与关键模块导入 smoke | ✅ |
-| web-gate | 按路径执行前端 lint、构建、测试与 Playwright 截图，产物名为 `web-ui-evidence-<head SHA>` | ✅（触发时） |
-| pr-review | 暂停 PR 自动触发，仅保留维护者通过 `workflow_dispatch` 按 PR 编号手动运行；通过 GitHub API 读取 PR 元数据和 diff，不检出或执行 fork PR 代码 | ❌（辅助项） |
-| network-smoke | 定时/手动执行 `pytest -m network` + `scripts/test.sh quick`（非阻断） | ❌（观测项） |
+| backend-gate | `scripts/ci_gate.sh`(py_compile + flake8 심각 오류 + 로컬 핵심 스크립트 + offline pytest) | ✅ |
+| docker-build | Docker 이미지 빌드와 핵심 모듈 import smoke | ✅ |
+| web-gate | 경로에 따라 프론트엔드 lint, 빌드, 테스트, Playwright 스크린샷을 실행하며, 산출물 이름은 `web-ui-evidence-<head SHA>` | ✅(트리거 시) |
+| pr-review | PR 자동 트리거를 중지하고, 메인테이너가 `workflow_dispatch`로 PR 번호를 지정해 수동 실행하는 방식만 유지; GitHub API로 PR 메타데이터와 diff를 읽으며, fork PR 코드를 체크아웃하거나 실행하지 않음 | ❌(보조 항목) |
+| network-smoke | 정기/수동으로 `pytest -m network` + `scripts/test.sh quick` 실행(비차단) | ❌(관찰 항목) |
 
-**本地运行检查：**
+**로컬에서 검사 실행:**
 
 ```bash
-# backend gate（推荐）
+# backend gate(권장)
 python -m pip install -r .github/requirements-ci.txt
 ./scripts/ci_gate.sh
 
-# 单独检查运行时日志是否为英文
+# 런타임 로그가 영어인지 단독으로 검사
 python scripts/check_english_logs.py
 
-# 前端 gate（如修改了 apps/dsa-web）
+# 프론트엔드 gate(apps/dsa-web을 수정한 경우)
 cd apps/dsa-web
 npm ci
 npm run lint
 npm run build
 ```
 
-## 📋 产品演进原则与优先贡献方向
+## 📋 제품 발전 원칙과 우선 기여 방향
 
-项目已具备完整核心主链路，后续坚持 **「做减法、重核心、做简单」** 原则：优先把核心功能做稳做深，克制新增边角料功能、重复模板、平行入口或低频开关。**开发较大新功能前，建议先开 Issue 对齐必要性（避免白做功）；常规 Bug 修复、体验优化和小改进可直接提 PR。**
+프로젝트는 이미 완전한 핵심 주요 흐름을 갖추고 있으며, 앞으로 **「빼기, 핵심 중시, 단순하게」** 원칙을 고수합니다: 핵심 기능을 안정적이고 깊이 있게 만드는 것을 우선하고, 지엽적인 기능, 중복 템플릿, 병렬 진입점, 사용 빈도가 낮은 스위치의 추가를 자제합니다. **비교적 큰 새 기능을 개발하기 전에는 먼저 Issue를 열어 필요성을 맞추는 것을 권장합니다(헛수고 방지). 일반적인 Bug 수정, 사용성 개선, 작은 개선은 바로 PR을 제출해도 됩니다.**
 
-优先欢迎的贡献方向（按优先级排序，核心入口见 [README](../README.md)）：
+우선적으로 환영하는 기여 방향(우선순위 순, 핵심 진입점은 [README](../README.md) 참고):
 
-- 🐛 **核心链路 Bug 修复与稳定性提升**（数据抓取、分析准确率、容错超时、推送可靠）
-- ✨ **做减法与体验简化**（精简复杂配置、收敛重复代码与交互噪音、提升排障效率）
-- ⚡ **性能优化与测试补强**（覆盖真实风险路径的确定性测试）
-- 📖 **文档纠偏与精简**（保持与实际代码一致，不堆叠重复说明）
-- 🧩 **经 Issue 对齐的高价值核心能力**（明确解决高频刚需且不破坏现有简洁性）
+- 🐛 **핵심 흐름 Bug 수정과 안정성 향상**(데이터 수집, 분석 정확도, 장애 허용 및 타임아웃, 푸시 신뢰성)
+- ✨ **빼기와 사용성 단순화**(복잡한 설정 간소화, 중복 코드와 상호작용 노이즈 수렴, 장애 대응 효율 향상)
+- ⚡ **성능 최적화와 테스트 보강**(실제 위험 경로를 커버하는 결정적 테스트)
+- 📖 **문서 바로잡기와 간소화**(실제 코드와 일치 유지, 중복 설명을 쌓지 않음)
+- 🧩 **Issue로 합의된 고가치 핵심 기능**(빈도 높은 핵심 요구를 명확히 해결하면서 기존의 단순함을 해치지 않음)
 
-## ❓ 问题解答
+## ❓ 질문과 답변
 
-如有任何问题，欢迎：
-- 创建 Issue 讨论
-- 查看已有 Issue 和 Discussion
+질문이 있으시면 언제든지:
+- Issue를 생성하여 논의하세요
+- 기존 Issue와 Discussion을 확인하세요
 
-再次感谢你的贡献！ 🎉
+기여해 주셔서 다시 한번 감사합니다! 🎉

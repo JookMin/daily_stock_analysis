@@ -1,41 +1,41 @@
-# 个股研究聚合 API
+# 개별 종목 리서치 집계 API
 
-本文档说明 Issue #2279 的后端契约阶段。目标是让后续 `/stocks/:code` 工作台通过单一端点消费数据，而不是在浏览器并发拼装行情、历史、报告、资讯、持仓和监控接口。
+이 문서는 Issue #2279의 백엔드 계약 단계를 설명합니다. 목표는 이후 `/stocks/:code` 워크벤치가 브라우저에서 시세, 이력, 리포트, 뉴스, 보유 포지션 및 모니터링 인터페이스를 동시에 조합하는 대신 단일 엔드포인트로 데이터를 사용하도록 하는 것입니다.
 
-## 端点
+## 엔드포인트
 
 `GET /api/v1/stocks/{stock_code}/profile?history_days=60`
 
-端点先把输入统一为 canonical code。实时行情、历史和报告链使用 canonical code；对可能由旧入口按别名持久化的 intelligence 与 monitor 记录，读取时会展开仓库既有等价代码集合并按 ID 去重：
+엔드포인트는 먼저 입력을 canonical code로 통일합니다. 실시간 시세, 이력 및 리포트 체인은 canonical code를 사용합니다. 기존 진입점에서 별칭으로 저장되었을 수 있는 intelligence 및 monitor 레코드는 읽을 때 저장소의 기존 동등 코드 집합을 확장하고 ID로 중복을 제거합니다.
 
-- A 股：`SH600519`、`600519.SH` 等收敛为 `600519`。入口已经显式携带 `SH` / `SZ` / `BJ` 时，后续报告、资讯和监控别名展开会持续保留该市场身份；即使股票索引存在同形日韩代码，也不会重新按裸数字推断为其他市场。显式交易所与代码规则冲突（如 `600519.SZ`）时返回 400，不会剥离交易所后查询另一标的。
-- 日股：`7203.T` 保留 Yahoo canonical suffix，并返回 `market=jp`。
-- 韩股：`005930.KS`、`247540.KQ` 保留 Yahoo canonical suffix，并返回 `market=kr`；股票索引唯一识别出的旧裸代码也沿用解析后的韩国市场身份。缓存持仓中的旧裸六位韩股在 market 已明确为 `kr` 时按解析身份与档案 suffix 的数字主体比较，不会再次按无 market 的 A 股规则解释。
-- 台股：profile 入口接受 4–6 位 `.TW` / `.TWO` Yahoo suffix（包括六位 ETF），并返回 `market=tw`。市场限定的资讯查询兼容旧裸数字 scope，但 `global` 查询继续排除该歧义别名；缓存持仓已明确 `market=tw` 时，旧裸代码按同市场数字主体与档案匹配。
-- 港股：`00700`、`00700.HK`、`HK00700` 收敛为 `HK00700`；缓存持仓已明确 `market=hk` 时，`700` 等旧短格式也会补零后参与身份比较。
-- 美股 ticker 统一为裸大写形式，例如 `aapl`、`AAPL.US` 都收敛为 `AAPL`；持久化读取仍查询裸 ticker 与 `.US` 等价别名。
+- A주: `SH600519`, `600519.SH` 등은 `600519`로 수렴합니다. 진입점에 이미 `SH` / `SZ` / `BJ`가 명시되어 있으면 이후 리포트, 뉴스 및 모니터링 별칭 확장에서도 해당 시장 식별자를 계속 유지합니다. 종목 인덱스에 같은 형태의 일본·한국 코드가 있더라도 숫자만으로 다른 시장으로 다시 추론하지 않습니다. 명시된 거래소와 코드 규칙이 충돌하면(예: `600519.SZ`) 400을 반환하며, 거래소를 떼어 내고 다른 종목을 조회하지 않습니다.
+- 일본 주식: `7203.T`는 Yahoo canonical suffix를 유지하며 `market=jp`를 반환합니다.
+- 한국 주식: `005930.KS`, `247540.KQ`는 Yahoo canonical suffix를 유지하며 `market=kr`를 반환합니다. 종목 인덱스로 유일하게 식별되는 기존 접미사 없는 코드도 해석된 한국 시장 식별자를 그대로 사용합니다. 캐시된 보유 포지션의 기존 접미사 없는 6자리 한국 주식은 market이 `kr`로 명확할 때 해석된 식별자와 프로필 suffix의 숫자 부분을 비교하며, market이 없는 A주 규칙으로 다시 해석하지 않습니다.
+- 대만 주식: profile 진입점은 4–6자리 `.TW` / `.TWO` Yahoo suffix(6자리 ETF 포함)를 허용하며 `market=tw`를 반환합니다. 시장을 한정한 뉴스 조회는 기존 접미사 없는 숫자 scope와 호환되지만, `global` 조회는 이 모호한 별칭을 계속 제외합니다. 캐시된 보유 포지션에 `market=tw`가 명시되어 있으면 기존 접미사 없는 코드를 같은 시장의 숫자 부분으로 프로필과 매칭합니다.
+- 홍콩 주식: `00700`, `00700.HK`, `HK00700`은 `HK00700`으로 수렴합니다. 캐시된 보유 포지션에 `market=hk`가 명시되어 있으면 `700` 같은 기존 짧은 형식도 0을 채워 식별자 비교에 참여합니다.
+- 미국 주식 ticker는 접미사 없는 대문자 형식으로 통일됩니다. 예를 들어 `aapl`, `AAPL.US`는 모두 `AAPL`로 수렴하며, 저장된 데이터를 읽을 때는 여전히 접미사 없는 ticker와 `.US` 등 동등 별칭을 조회합니다.
 
-响应包含 `quote`、`history`、`research`、`intelligence`、`portfolio`、`monitors` 六个独立块，以及顶层 `evidence_quality` 汇总。每个块的 `status` 只允许：
+응답에는 `quote`, `history`, `research`, `intelligence`, `portfolio`, `monitors` 6개의 독립 블록과 최상위 `evidence_quality` 요약이 포함됩니다. 각 블록의 `status`는 다음 값만 허용합니다.
 
-| 状态 | 语义 |
+| 상태 | 의미 |
 | --- | --- |
-| `fresh` | 本次请求成功取得可用数据；不代表所有外部来源具有同一时区或刷新频率 |
-| `partial` | 核心信息仍可用，但存在明确限制，例如只有报告列表、缺少详情，或持仓关系只来自缓存 |
-| `unavailable` | 本次没有可用数据；原因以稳定的 `limitations` code 返回，不暴露原始异常或密钥 |
+| `fresh` | 이번 요청에서 사용 가능한 데이터를 성공적으로 가져왔습니다. 모든 외부 소스가 같은 시간대나 갱신 빈도를 가진다는 뜻은 아닙니다 |
+| `partial` | 핵심 정보는 여전히 사용 가능하지만 명확한 제한이 있습니다. 예: 리포트 목록만 있고 상세가 없거나, 보유 포지션 관계가 캐시에서만 나온 경우 |
+| `unavailable` | 이번에는 사용 가능한 데이터가 없습니다. 원인은 안정적인 `limitations` code로 반환되며, 원본 예외나 키를 노출하지 않습니다 |
 
-任一可选块失败不会让其他块消失。例如 quote 失败时，历史报告、结构化 ResearchArtifact、symbol intelligence 和监控规则仍可返回；最新报告详情失败时，`research.recent_reports` 仍保留，`structured_report` 为 `null` 并标记 `latest_report_detail_unavailable`。
+선택 블록 중 하나가 실패해도 다른 블록이 사라지지 않습니다. 예를 들어 quote가 실패해도 과거 리포트, 구조화된 ResearchArtifact, symbol intelligence 및 모니터링 규칙은 계속 반환될 수 있습니다. 최신 리포트 상세가 실패하면 `research.recent_reports`는 유지되고, `structured_report`는 `null`이 되며 `latest_report_detail_unavailable`로 표시됩니다.
 
-## 数据来源与边界
+## 데이터 출처와 경계
 
-- quote/history：复用 `StockService`，不新增数据获取器。
-- research：复用 `HistoryService` 和 #2291 的 `ResearchArtifact` builder。报告查询把档案入口已经解析出的 market hint 传到 `HistoryService` 的候选生成层：只保留能在无提示解析时仍确认属于当前市场的裸数字别名；例如 `600519` 可继续兼容 A 股旧记录，`005930` 可兼容已唯一登记为韩股的旧报告，而与韩股同形的显式 A 股 `SZ000660` 不会查询裸 `000660`。日韩台查询保留交易所后缀及其他已确认同市场的旧裸数字代码，但不展开可能命中其他市场历史记录的别名；市场限定后候选为空时直接返回空分页，不会退化成无过滤查询。artifact 同时复用历史详情的上下文、raw result 和独立基本面快照 fallback，保留财报、分红与市场结构专项证据及其 source count。
-- service 导入边界：`api.v1` 的 router 改为延迟导出，因此 `StockProfileService -> ResearchArtifact schema` 不会反向触发全部 API endpoints。CLI、独立脚本和单元测试可在没有预先导入 `api.app` 的情况下直接导入 profile service。
-- intelligence：复用 `IntelligenceService` 的 symbol scope 查询，并兼容 canonical、交易所前后缀、港股前后缀、混合大小写及日韩台市场限定的裸数字历史别名；无法无提示解析回当前市场的歧义裸码不会进入 `global` 查询。查询别名按 casefold identity 去重，由 repository 的 symbol-only 不区分大小写过滤兼容历史大小写，避免重复 count/select。任一别名/市场查询失败时块保持 partial limitation，即使其余查询成功但为空，也不误报为已确认无资讯。
-- portfolio：只读 `PortfolioRepository.list_cached_position_identities()`，并使用每条缓存持仓自己的 market 解析旧裸代码；只有 market 与档案身份一致时才算持有。不为了打开个股页触发实时估值或写 snapshot，所以状态固定为 `partial` 并包含 `cached_positions_only`。
-- monitors：复用 `AlertService.list_rules()`，以不区分大小写的 symbol 过滤分页汇总并去重 canonical code 及等价历史别名下的 `single_symbol` 规则。由于现有告警目标没有独立 market 字段，日韩台档案不会查询可能与 A/HK 同形的裸数字别名，避免跨市场规则误归属。
+- quote/history: `StockService`를 재사용하며, 새로운 데이터 수집기를 추가하지 않습니다.
+- research: `HistoryService`와 #2291의 `ResearchArtifact` builder를 재사용합니다. 리포트 조회는 프로필 진입점에서 이미 해석한 market hint를 `HistoryService`의 후보 생성 계층으로 전달합니다. 힌트 없이 해석해도 현재 시장에 속한다고 확인할 수 있는 접미사 없는 숫자 별칭만 유지합니다. 예를 들어 `600519`는 A주의 기존 레코드와 계속 호환되고, `005930`은 한국 주식으로 유일하게 등록된 기존 리포트와 호환되지만, 한국 주식과 형태가 같은 명시적 A주 `SZ000660`은 접미사 없는 `000660`을 조회하지 않습니다. 일본·한국·대만 조회는 거래소 접미사와 같은 시장으로 확인된 기타 기존 숫자 코드를 유지하지만, 다른 시장의 이력 레코드와 일치할 수 있는 별칭은 확장하지 않습니다. 시장을 한정한 후 후보가 비어 있으면 필터 없는 조회로 퇴화하지 않고 바로 빈 페이지를 반환합니다. artifact는 이력 상세의 컨텍스트, raw result 및 독립 펀더멘털 스냅샷 fallback도 함께 재사용하여, 재무제표, 배당 및 시장 구조 관련 전용 근거와 그 source count를 보존합니다.
+- service import 경계: `api.v1`의 router는 지연 export로 변경되었으므로, `StockProfileService -> ResearchArtifact schema`가 역으로 모든 API endpoints를 트리거하지 않습니다. CLI, 독립 스크립트 및 단위 테스트는 `api.app`을 먼저 import하지 않고도 profile service를 직접 import할 수 있습니다.
+- intelligence: `IntelligenceService`의 symbol scope 조회를 재사용하며, canonical, 거래소 접두사/접미사, 홍콩 주식 접두사/접미사, 대소문자 혼용 및 일본·한국·대만 시장으로 한정된 접미사 없는 숫자 이력 별칭과 호환됩니다. 힌트 없이 현재 시장으로 해석할 수 없는 모호한 접미사 없는 코드는 `global` 조회에 포함되지 않습니다. 조회 별칭은 casefold identity로 중복을 제거하며, repository의 symbol-only 대소문자 무시 필터로 과거 대소문자 차이와 호환되어 중복 count/select를 방지합니다. 별칭/시장 조회 중 하나라도 실패하면 블록은 partial limitation을 유지하며, 나머지 조회가 성공했지만 비어 있더라도 뉴스가 없음이 확인된 것으로 잘못 보고하지 않습니다.
+- portfolio: `PortfolioRepository.list_cached_position_identities()`만 읽으며, 각 캐시된 보유 포지션 자체의 market으로 기존 접미사 없는 코드를 해석합니다. market이 프로필 식별자와 일치할 때만 보유로 간주합니다. 개별 종목 페이지를 열기 위해 실시간 평가를 트리거하거나 snapshot을 쓰지 않으므로, 상태는 항상 `partial`이며 `cached_positions_only`를 포함합니다.
+- monitors: `AlertService.list_rules()`를 재사용하여 대소문자를 구분하지 않는 symbol 필터로 페이지 단위 집계를 하고, canonical code 및 동등 이력 별칭의 `single_symbol` 규칙에서 중복을 제거합니다. 기존 알림 대상에는 독립적인 market 필드가 없으므로, 일본·한국·대만 프로필은 A주/홍콩 주식과 형태가 같을 수 있는 접미사 없는 숫자 별칭을 조회하지 않아 시장 간 규칙이 잘못 귀속되는 것을 방지합니다.
 
-本阶段不新增 Web 路由/页面、不接线 Home/Watchlist/Screening/Portfolio/Report 入口，也不包含日历事件。后续 Web PR 必须消费本端点并分别渲染块状态；不得重新恢复多请求页面聚合。日历事件在 #2307 契约合入后再作为独立块扩展。
+이 단계에서는 Web 라우트/페이지를 추가하지 않고, Home/Watchlist/Screening/Portfolio/Report 진입점을 연결하지 않으며, 캘린더 이벤트도 포함하지 않습니다. 이후 Web PR은 반드시 이 엔드포인트를 사용하여 블록별 상태를 각각 렌더링해야 하며, 다중 요청 기반 페이지 집계를 다시 도입해서는 안 됩니다. 캘린더 이벤트는 #2307 계약이 병합된 후 독립 블록으로 확장합니다.
 
-## 回滚
+## 롤백
 
-Revert 本 PR 即可移除 profile schema、service、endpoint、测试和文档。没有数据库迁移、配置变更或数据清理步骤。
+이 PR을 Revert하면 profile schema, service, endpoint, 테스트 및 문서가 제거됩니다. 데이터베이스 마이그레이션, 설정 변경 또는 데이터 정리 단계는 없습니다.

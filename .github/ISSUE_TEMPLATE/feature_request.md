@@ -1,38 +1,38 @@
 ---
-name: 功能建议 / Feature Request
-about: 提出新功能或改进建议 / Suggest a new feature or improvement
+name: 기능 제안 / Feature Request
+about: 새로운 기능이나 개선 사항을 제안합니다 / Suggest a new feature or improvement
 title: '[Feature] '
 labels: enhancement
 assignees: ''
 ---
 
 <!--
-中文用户请直接填写下方表单。
+한국어 사용자는 아래 양식을 바로 작성해 주세요.
 English users: fill in the English fields below.
 -->
 
-## 功能描述 / Feature Description
+## 기능 설명 / Feature Description
 
-简明扼要地描述你希望增加的功能。  
+추가되기를 원하는 기능을 간단명료하게 설명해 주세요.  
 Briefly describe the feature you would like added.
 
-## 使用场景 / Use Case
+## 사용 시나리오 / Use Case
 
-描述在什么情况下需要这个功能。  
+어떤 상황에서 이 기능이 필요한지 설명해 주세요.  
 Describe the situation where this feature would be useful.
 
-## 期望实现 / Proposed Solution
+## 기대 구현 / Proposed Solution
 
-描述你期望这个功能如何工作。  
+이 기능이 어떻게 동작하기를 기대하는지 설명해 주세요.  
 Describe how you would expect this feature to work.
 
-## 备选方案 / Alternatives Considered
+## 대안 / Alternatives Considered
 
-描述你考虑过的其他替代方案。  
+고려해 본 다른 대안을 설명해 주세요.  
 Describe any alternative solutions you have considered.
 
-## 相关信息 / Additional Context
+## 관련 정보 / Additional Context
 
-- 是否愿意贡献代码实现 / Willing to implement: [Yes / No]
-- 参考链接 / Reference links:
-- 其他说明 / Other notes:
+- 코드 구현에 기여할 의향 / Willing to implement: [Yes / No]
+- 참고 링크 / Reference links:
+- 기타 설명 / Other notes:

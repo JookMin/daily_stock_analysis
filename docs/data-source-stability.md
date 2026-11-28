@@ -1,73 +1,73 @@
-# 数据源稳定性与故障处理图示
+# 데이터 소스 안정성과 장애 처리 도해
 
-本文面向用户、部署者和维护者，说明 DSA 已接入的数据源如何参与分析、选股和大盘复盘，以及当数据源失败时系统会怎么降级。
+이 문서는 사용자, 배포 담당자 및 유지 관리자를 대상으로, DSA에 연결된 데이터 소스가 분석, 종목 스크리닝 및 시장 지수 장 마감 리뷰에 어떻게 참여하는지, 그리고 데이터 소스가 실패할 때 시스템이 어떻게 강등되는지를 설명합니다.
 
-核心原则：先用项目已经接入并验证过的数据源，把失败路径讲清楚；新增外部数据源应放在第二阶段，避免先扩大维护面。
+핵심 원칙: 프로젝트에 이미 연결되어 검증된 데이터 소스를 먼저 사용하고 실패 경로를 명확히 설명합니다. 새 외부 데이터 소스는 2단계로 미루어 유지 관리 범위가 먼저 커지는 것을 피합니다.
 
-## 基本面报告期与股票范围
+## 펀더멘털 보고 기간과 종목 범위
 
-AkShare 的业绩预告、快报是按 `date=YYYYMMDD` 查询的全市场表，机构持股按“年份+季度”查询；适配器依次尝试最近两个已结束季度，并在返回前筛选当前股票。表中没有目标股票或缺少代码列时继续尝试前一期，不会用其他股票的首行，也不会退回接口内置的多年以前默认日期。十大股东查询复用现有沪/深/北代码转换，明确传入带市场前缀的股票和报告期。
+AkShare의 실적 예고와 실적 속보는 `date=YYYYMMDD`로 조회하는 전체 시장 표이며, 기관 보유는 "연도+분기"로 조회합니다. 어댑터는 최근 종료된 두 분기를 차례로 시도하고, 반환 전에 현재 종목만 필터링합니다. 표에 대상 종목이 없거나 코드 열이 없으면 이전 기간을 계속 시도하며, 다른 종목의 첫 행을 사용하지 않고 인터페이스에 내장된 수년 전 기본 날짜로 되돌아가지도 않습니다. 10대 주주 조회는 기존 상하이/선전/베이징 코드 변환을 재사용하여, 시장 접두사가 붙은 종목과 보고 기간을 명시적으로 전달합니다.
 
-机构推荐不代表机构持仓变化，普通股东户数也不代表十大股东持仓变化；这些不同含义的数据不会再作为对应字段的备用来源。业绩报表也不再替代业绩预告。未披露、缺数据或上游解析失败时保留局部数据和错误诊断；`partial` 本身不代表全部取数失败。此修复不改变超时预算、普通日 K 数据源优先级、API/报告字段或用户配置，也不保证上游东财返回结构始终可用。
+기관 추천은 기관 보유 변화를 의미하지 않으며, 일반 주주 수도 10대 주주 보유 변화를 의미하지 않습니다. 이처럼 의미가 다른 데이터는 더 이상 해당 필드의 대체 출처로 사용되지 않습니다. 실적 보고서도 더 이상 실적 예고를 대체하지 않습니다. 미공시, 데이터 누락 또는 업스트림 파싱 실패 시 부분 데이터와 오류 진단을 유지하며, `partial` 자체는 모든 데이터 수집이 실패했음을 의미하지 않습니다. 이 수정은 타임아웃 예산, 일반 일봉(日K) 데이터 소스 우선순위, API/리포트 필드 또는 사용자 설정을 바꾸지 않으며, 업스트림 Eastmoney(东方财富) 반환 구조가 항상 사용 가능함을 보장하지도 않습니다.
 
-业绩快报摘要只从实际返回的营收、净利润、同比、每股收益和净资产收益率生成，保留零值与负值；公告日期不作为快报内容。业绩预告按明确的披露文本字段提取，不把日期或变动幅度数值当作摘要。只有日期或指标全部缺失时不生成有效摘要，避免缓存及 Agent 输出把元数据误当作业绩信息。
+실적 속보 요약은 실제로 반환된 매출, 순이익, 전년 대비 증감, 주당순이익 및 자기자본이익률로만 생성하며, 0과 음수 값을 유지합니다. 공시 날짜는 속보 내용으로 취급하지 않습니다. 실적 예고는 명확한 공시 텍스트 필드에서 추출하며, 날짜나 변동 폭 수치를 요약으로 취급하지 않습니다. 날짜만 있거나 지표가 모두 없는 경우에는 유효한 요약을 생성하지 않아, 캐시와 Agent 출력이 메타데이터를 실적 정보로 오인하지 않도록 합니다.
 
-## 一句话答复用户
+## 사용자에게 한 문장으로 답하기
 
-如果遇到“数据源失败”，通常不是系统只能用一个源，而是免费源被限流、上游接口临时变更、网络抖动或当前市场/标的不支持。DSA 已经内置多数据源 fallback，会按场景自动尝试下一个源；如果你希望更稳定，建议至少配置一个 token 型稳定源：
+"데이터 소스 실패"를 만났다면, 보통 시스템이 하나의 소스만 쓸 수 있어서가 아니라 무료 소스가 속도 제한에 걸렸거나, 업스트림 인터페이스가 일시적으로 바뀌었거나, 네트워크가 불안정하거나, 현재 시장/종목이 지원되지 않기 때문입니다. DSA는 이미 다중 데이터 소스 fallback을 내장하고 있어 시나리오별로 다음 소스를 자동으로 시도합니다. 더 안정적으로 사용하고 싶다면 token 기반 안정 소스를 하나 이상 설정하는 것을 권장합니다:
 
-- A 股个股 / ETF 行情：首选推荐 [TickPlus](http://www.tickplus.org/register?reg=5433cf922395)，配置 `TICKPLUS_API_KEY`；选股全市场快照仍可配 `TUSHARE_TOKEN`，保留免费源和其他商业源兜底。普通个股日线按 priority 配置排序。
-- 已登记 A 股指数：固定按 Tencent → AkShare → TickFlow → YFinance 降级，不读取普通日 K 的 `*_PRIORITY` 配置。
-- A 股大盘复盘：配置 `TICKFLOW_API_KEY` 后，复盘聚合所需的指数和市场宽度会优先尝试 TickFlow，失败后回退现有免费源；这与单标的指数日线的 Tencent-first 固定链是不同入口。
-- 港股：配置 `FUTU_OPEND_HOST` 后，Futu 可作为港股实时与基本面主源；`FUTU_HK_REALTIME_SOURCE_PRIORITY` 控制港股实时行情顺序，Longbridge、AkShare、YFinance 保留为 fallback；OpenD 未运行或 5 秒内未完成协议就绪时本次请求直接回退，并在 5 分钟内跳过 Futu，避免整轮分析阻塞。
-- 美股：配置 `LONGBRIDGE_*` 后可优先使用 Longbridge，YFinance 保留实时主链 fallback；Finnhub、AlphaVantage 只在已有主源报价后补充字段或参与日线链，不能在 Longbridge/YFinance 全部失败时独立返回实时报价。
-- 热点题材：选股的热点实现参考 AlphaSift，默认走 EastMoney provider，并使用本地 last-good cache 降低实时接口失败影响。
+- A주 개별 종목 / ETF 시세: [TickPlus](http://www.tickplus.org/register?reg=5433cf922395)를 우선 추천하며 `TICKPLUS_API_KEY`를 설정합니다. 종목 스크리닝 전체 시장 스냅샷에는 여전히 `TUSHARE_TOKEN`을 설정할 수 있으며, 무료 소스와 기타 상용 소스를 폴백으로 유지합니다. 일반 개별 종목 일봉은 priority 설정에 따라 정렬됩니다.
+- 등록된 A주 지수: Tencent → AkShare → TickFlow → YFinance 순으로 고정 강등하며, 일반 일봉의 `*_PRIORITY` 설정은 읽지 않습니다.
+- A주 시장 지수 장 마감 리뷰: `TICKFLOW_API_KEY`를 설정하면 리뷰 집계에 필요한 지수와 시장 폭은 TickFlow를 우선 시도하고, 실패하면 기존 무료 소스로 폴백합니다. 이는 단일 종목 지수 일봉의 Tencent-first 고정 체인과는 다른 진입점입니다.
+- 홍콩 주식: `FUTU_OPEND_HOST`를 설정하면 Futu가 홍콩 주식 실시간 및 펀더멘털 주 소스가 될 수 있습니다. `FUTU_HK_REALTIME_SOURCE_PRIORITY`가 홍콩 주식 실시간 시세 순서를 제어하며, Longbridge, AkShare, YFinance는 fallback으로 유지됩니다. OpenD가 실행 중이 아니거나 5초 안에 프로토콜 준비가 완료되지 않으면 해당 요청은 바로 폴백하고 5분 동안 Futu를 건너뛰어 전체 분석이 막히지 않도록 합니다.
+- 미국 주식: `LONGBRIDGE_*`를 설정하면 Longbridge를 우선 사용할 수 있으며, YFinance는 실시간 주 체인 fallback으로 유지됩니다. Finnhub, AlphaVantage는 주 소스가 이미 시세를 반환한 뒤 필드를 보완하거나 일봉 체인에 참여할 뿐이며, Longbridge/YFinance가 모두 실패했을 때 독립적으로 실시간 시세를 반환할 수 없습니다.
+- 핫 테마: 종목 스크리닝의 핫 테마 구현은 AlphaSift를 참고하며, 기본적으로 EastMoney provider를 사용하고 로컬 last-good cache로 실시간 인터페이스 실패의 영향을 줄입니다.
 
-## 已接入数据源矩阵
+## 연결된 데이터 소스 매트릭스
 
-| 场景 | 已接入源 | 默认使用方式 | 失败处理 |
+| 시나리오 | 연결된 소스 | 기본 사용 방식 | 실패 처리 |
 | --- | --- | --- | --- |
-| A 股个股日线 / 技术面 | TickPlus（首选推荐）、Efinance、Tencent、AkShare、Tushare、TickFlow、Pytdx、Baostock、YFinance | `DataFetcherManager` 按 priority 尝试；配置 `TUSHARE_TOKEN` 后 Tushare 自动进入候选源 | 单源失败后尝试下一个源；连续失败会短期熔断该源 |
-| 已登记 A 股指数日线 / 技术面 | Tencent、AkShare、TickFlow、YFinance | 当前 5 个 `IndexRegistry` 标的固定按 Tencent → AkShare → TickFlow → YFinance 尝试，不读取普通日 K 的 `*_PRIORITY` 配置 | 未配置、熔断、异常或空结果均继续下一源；全部失败返回空结果并记录汇总告警 |
-| A 股实时行情 | TickPlus（首选推荐）、Tencent、AkShare Sina、Efinance、AkShare EM、Tushare、TickFlow | `REALTIME_SOURCE_PRIORITY` 控制顺序，未显式设置顺序且配置 TickPlus Key 时自动首选 TickPlus；无 Key 时默认使用 Tencent / Sina 轻量源 | 失败源记录 `fallback_from`，成功源继续返回 |
-| A 股大盘复盘 | TickFlow、AkShare、Tushare、Efinance | 配置 `TICKFLOW_API_KEY` 后，复盘聚合的主指数和市场宽度优先尝试 TickFlow；不等同于单标的指数日线链 | TickFlow 权限不足或失败时回退 AkShare / Tushare / Efinance 链路 |
-| 选股快照 | Tushare、Sina、Efinance、AkShare EM、EastMoney Datacenter | 有 `TUSHARE_TOKEN` 时自动把 `tushare` 放入快照优先级；否则使用免费源链路 | 选股引擎维护 source health；状态接口透出 snapshot/daily health |
-| 选股日线补特征 | `DataFetcherManager` | 选股引擎优先复用现有日线与缓存链路 | 现有链路失败后才回到引擎自身的日线源 |
-| 选股热点题材 | EastMoney provider、参考 AlphaSift 的 hotspot 实现、last-good cache | 未指定 provider 时默认使用 EastMoney provider | 实时失败时回退热点缓存；无缓存时返回稳定空态和可读错误 |
-| 港股 | Futu、Longbridge、YFinance、AkShare、Tushare | 配置 `FUTU_OPEND_HOST` 后 Futu 作为实时与基本面主源，按 `FUTU_HK_REALTIME_SOURCE_PRIORITY` 顺序尝试 | Futu 失败时回退 Longbridge / AkShare / YFinance；Longbridge 冷却或失败时继续回退 YFinance / 其他可用源 |
-| 美股 | Longbridge、YFinance、AkShare、Tushare、Finnhub、AlphaVantage、Stooq | 配置 Longbridge 凭证后参与美股日线/实时主链；YFinance 保持实时基础 fallback；Finnhub/AlphaVantage 可补充已有报价字段并参与日线链 | Longbridge 冷却或失败时实时主链回退 YFinance；两者都失败时不把补充源伪装成可独立返回报价的 fallback |
+| A주 개별 종목 일봉 / 기술적 지표 | TickPlus(우선 추천), Efinance, Tencent, AkShare, Tushare, TickFlow, Pytdx, Baostock, YFinance | `DataFetcherManager`가 priority 순으로 시도합니다. `TUSHARE_TOKEN`을 설정하면 Tushare가 자동으로 후보 소스에 들어갑니다 | 단일 소스가 실패하면 다음 소스를 시도하며, 연속 실패 시 해당 소스를 단기간 서킷 브레이크합니다 |
+| 등록된 A주 지수 일봉 / 기술적 지표 | Tencent, AkShare, TickFlow, YFinance | 현재 5개 `IndexRegistry` 종목은 Tencent → AkShare → TickFlow → YFinance 순으로 고정 시도하며, 일반 일봉의 `*_PRIORITY` 설정은 읽지 않습니다 | 미설정, 서킷 브레이크, 예외 또는 빈 결과 모두 다음 소스로 넘어갑니다. 모두 실패하면 빈 결과를 반환하고 요약 경고를 기록합니다 |
+| A주 실시간 시세 | TickPlus(우선 추천), Tencent, AkShare Sina, Efinance, AkShare EM, Tushare, TickFlow | `REALTIME_SOURCE_PRIORITY`가 순서를 제어합니다. 순서를 명시하지 않고 TickPlus Key를 설정하면 자동으로 TickPlus를 우선 사용하며, Key가 없으면 기본적으로 Tencent / Sina 경량 소스를 사용합니다 | 실패한 소스는 `fallback_from`에 기록되고, 성공한 소스가 계속 반환합니다 |
+| A주 시장 지수 장 마감 리뷰 | TickFlow, AkShare, Tushare, Efinance | `TICKFLOW_API_KEY`를 설정하면 리뷰 집계의 주요 지수와 시장 폭은 TickFlow를 우선 시도합니다. 단일 종목 지수 일봉 체인과 같지 않습니다 | TickFlow 권한이 부족하거나 실패하면 AkShare / Tushare / Efinance 경로로 폴백합니다 |
+| 종목 스크리닝 스냅샷 | Tushare, Sina, Efinance, AkShare EM, EastMoney Datacenter | `TUSHARE_TOKEN`이 있으면 `tushare`를 자동으로 스냅샷 우선순위에 넣고, 없으면 무료 소스 경로를 사용합니다 | 스크리닝 엔진이 source health를 관리하며, 상태 인터페이스가 snapshot/daily health를 노출합니다 |
+| 종목 스크리닝 일봉 특징 보완 | `DataFetcherManager` | 스크리닝 엔진은 기존 일봉 및 캐시 경로를 우선 재사용합니다 | 기존 경로가 실패한 뒤에야 엔진 자체의 일봉 소스로 돌아갑니다 |
+| 종목 스크리닝 핫 테마 | EastMoney provider, AlphaSift를 참고한 hotspot 구현, last-good cache | provider를 지정하지 않으면 기본적으로 EastMoney provider를 사용합니다 | 실시간 실패 시 핫 테마 캐시로 폴백하며, 캐시가 없으면 안정적인 빈 상태와 읽을 수 있는 오류를 반환합니다 |
+| 홍콩 주식 | Futu, Longbridge, YFinance, AkShare, Tushare | `FUTU_OPEND_HOST`를 설정하면 Futu가 실시간 및 펀더멘털 주 소스가 되며, `FUTU_HK_REALTIME_SOURCE_PRIORITY` 순서로 시도합니다 | Futu가 실패하면 Longbridge / AkShare / YFinance로 폴백하며, Longbridge가 쿨다운 중이거나 실패하면 YFinance / 기타 사용 가능한 소스로 계속 폴백합니다 |
+| 미국 주식 | Longbridge, YFinance, AkShare, Tushare, Finnhub, AlphaVantage, Stooq | Longbridge 자격 증명을 설정하면 미국 주식 일봉/실시간 주 체인에 참여합니다. YFinance는 실시간 기본 fallback을 유지하며, Finnhub/AlphaVantage는 기존 시세 필드를 보완하고 일봉 체인에 참여할 수 있습니다 | Longbridge가 쿨다운 중이거나 실패하면 실시간 주 체인은 YFinance로 폴백합니다. 둘 다 실패하면 보완 소스를 독립적으로 시세를 반환할 수 있는 fallback으로 위장하지 않습니다 |
 
-## 统一数据能力只读契约
+## 통합 데이터 기능 읽기 전용 계약
 
-Web/API 提供 `GET /api/v1/data/overview` 和等价别名 `GET /api/v1/data/capabilities`，用于把数据源能力、数据集质量和场景优先级以同一个只读结构暴露给首页看板、数据中心、个股详情、自选和选股页面。
+Web/API는 `GET /api/v1/data/overview`와 동등한 별칭 `GET /api/v1/data/capabilities`를 제공하여, 데이터 소스 기능, 데이터셋 품질 및 시나리오 우선순위를 동일한 읽기 전용 구조로 홈 대시보드, 데이터 센터, 개별 종목 상세, 관심 종목 및 종목 스크리닝 페이지에 노출합니다.
 
-首版契约只读取配置和 `DataFetcherManager` 的 fetcher 快照，不触发外部行情请求，也不返回任何原始密钥。响应分三层：
+첫 버전 계약은 설정과 `DataFetcherManager`의 fetcher 스냅샷만 읽으며, 외부 시세 요청을 트리거하지 않고 원본 키도 반환하지 않습니다. 응답은 세 계층으로 나뉩니다:
 
-- `providers`：每个 provider 的 `enabled`、`configured`、`status`、`markets`、`datasets`、精确的 `dataset_markets` 和非敏感 warning。`markets` 与 `datasets` 只是聚合索引，不能推断为笛卡尔积；例如 YFinance 可参与 A 股行情，但 A 股基本面固定走 AkShare，因此 `dataset_markets.financial.snapshot` 不包含 `cn`。Finnhub/AlphaVantage 的美股报价 handler 当前只在 Longbridge/YFinance 已返回主报价后补字段，因此不声明 `quote.realtime` 独立路由能力。
-- `datasets`：`quote.realtime`、`kline.daily`、`index.daily`、`market.overview`、`financial.snapshot`、`news.events`、`strategy.screening`、`alert.monitor`、`portfolio.account` 的 `status/source/fallback_from/stale/warnings`；其中 `quote.realtime`、`kline.daily`、`market.overview` 和 `financial.snapshot` 都聚合市场级 coverage，避免把单市场健康度误报成全局可用。A 股实时额外拆分 `cn` 股票优先级、`cn.index.exchange` 固定指数链和 `cn.index.csi` Efinance-only 链；美股实时拆分 `us` 个股动态优先级与 `us.index` 固定 YFinance-only 链。AkShare Tencent/Sina/EM、AkShare HK 双子源、Efinance 股票/指数子源级熔断及日线 breaker 会先于 provider-wide unknown 判定，使 overview 与运行时跳过行为一致。YFinance 的港股实时声明对应其实际 `.HK` 执行路径；未配置 OpenD 时 HK priority 与运行时一致地跳过 Futu；美股个股实时也按当前请求可用性跳过处于连接冷却的 Longbridge，使 YFinance 成为实际主源而不是伪 fallback。PyTDX 不声明未接入统一 route 的实时能力，YFinance 指数日线只声明实际可执行的 CN/US route。任何按运行时顺序尝试的数据集在首个优先源尚未探测且没有更具体的 open breaker 证据时保持 `unknown`，不会越过它宣称后续源已被选中。`alert.monitor` 只有在开关启用且当前 API 进程的 scheduler 已实际注册并运行 `agent_event_monitor` 时才为 `ok`；开关关闭返回 `agent_event_monitor_disabled`，scheduler 未运行则返回 `agent_event_monitor_not_running`。
-- `priorities`：`cn.realtime`、`hk.realtime`、`us.realtime`、`daily.generic`、`cn.index.daily`、`market.overview`、`screening.snapshot`、`news.events` 的当前 source order；`daily.generic` 与运行时一样先排除当前请求不可用或处于连接冷却的 fetcher，不把已跳过的数据源记录成 fallback。
-- `index.daily` 额外区分 `cn.exchange`、`cn.csi` 与 `us` coverage：沪深交易所指数使用 Tencent、AkShare、TickFlow、YFinance 固定多源链，CSI 指数按运行时契约只认 AkShare，美股指数只声明当前能够接收指数 symbol 的 YFinance；Finnhub 当前 fetcher 会拒绝指数 symbol，因此不作为伪 fallback。Tushare 不声明指数日线能力。CN/HK realtime 都只接受对应运行时实际有 handler 的 source token，Tushare realtime 能力仅声明 A 股。
+- `providers`: 각 provider의 `enabled`, `configured`, `status`, `markets`, `datasets`, 정확한 `dataset_markets` 및 민감하지 않은 warning. `markets`와 `datasets`는 집계 인덱스일 뿐이므로 데카르트 곱으로 추론할 수 없습니다. 예를 들어 YFinance는 A주 시세에 참여할 수 있지만 A주 펀더멘털은 AkShare로 고정되어 있으므로 `dataset_markets.financial.snapshot`에는 `cn`이 포함되지 않습니다. Finnhub/AlphaVantage의 미국 주식 시세 handler는 현재 Longbridge/YFinance가 주 시세를 반환한 뒤에만 필드를 보완하므로, `quote.realtime` 독립 라우팅 기능을 선언하지 않습니다.
+- `datasets`: `quote.realtime`, `kline.daily`, `index.daily`, `market.overview`, `financial.snapshot`, `news.events`, `strategy.screening`, `alert.monitor`, `portfolio.account`의 `status/source/fallback_from/stale/warnings`. 이 중 `quote.realtime`, `kline.daily`, `market.overview`, `financial.snapshot`은 모두 시장 수준 coverage를 집계하여 단일 시장의 건강 상태를 전역 가용으로 잘못 보고하지 않도록 합니다. A주 실시간은 추가로 `cn` 종목 우선순위, `cn.index.exchange` 고정 지수 체인, `cn.index.csi` Efinance-only 체인으로 분리되며, 미국 주식 실시간은 `us` 개별 종목 동적 우선순위와 `us.index` 고정 YFinance-only 체인으로 분리됩니다. AkShare Tencent/Sina/EM, AkShare HK 이중 하위 소스, Efinance 종목/지수 하위 소스 수준 서킷 브레이크 및 일봉 breaker가 provider-wide unknown 판정보다 먼저 적용되어 overview와 런타임 건너뛰기 동작이 일치합니다. YFinance의 홍콩 주식 실시간 선언은 실제 `.HK` 실행 경로에 대응합니다. OpenD가 설정되지 않으면 HK priority는 런타임과 마찬가지로 Futu를 건너뛰며, 미국 개별 종목 실시간도 현재 요청 가용성에 따라 연결 쿨다운 중인 Longbridge를 건너뛰어 YFinance가 가짜 fallback이 아니라 실제 주 소스가 되도록 합니다. PyTDX는 통합 route에 연결되지 않은 실시간 기능을 선언하지 않으며, YFinance 지수 일봉은 실제로 실행 가능한 CN/US route만 선언합니다. 런타임 순서에 따라 시도되는 모든 데이터셋은 첫 번째 우선 소스가 아직 탐지되지 않았고 더 구체적인 open breaker 증거가 없을 때 `unknown`을 유지하며, 이를 건너뛰고 후속 소스가 선택되었다고 선언하지 않습니다. `alert.monitor`는 스위치가 켜져 있고 현재 API 프로세스의 scheduler가 실제로 `agent_event_monitor`를 등록하여 실행 중일 때만 `ok`입니다. 스위치가 꺼져 있으면 `agent_event_monitor_disabled`를, scheduler가 실행 중이 아니면 `agent_event_monitor_not_running`을 반환합니다.
+- `priorities`: `cn.realtime`, `hk.realtime`, `us.realtime`, `daily.generic`, `cn.index.daily`, `market.overview`, `screening.snapshot`, `news.events`의 현재 source order. `daily.generic`은 런타임과 마찬가지로 현재 요청에서 사용할 수 없거나 연결 쿨다운 중인 fetcher를 먼저 제외하며, 이미 건너뛴 데이터 소스를 fallback으로 기록하지 않습니다.
+- `index.daily`는 추가로 `cn.exchange`, `cn.csi`와 `us` coverage를 구분합니다: 상하이·선전 거래소 지수는 Tencent, AkShare, TickFlow, YFinance 고정 다중 소스 체인을 사용하고, CSI 지수는 런타임 계약에 따라 AkShare만 인정하며, 미국 지수는 현재 지수 symbol을 받을 수 있는 YFinance만 선언합니다. Finnhub의 현재 fetcher는 지수 symbol을 거부하므로 가짜 fallback으로 취급하지 않습니다. Tushare는 지수 일봉 기능을 선언하지 않습니다. CN/HK realtime은 모두 해당 런타임에 실제로 handler가 있는 source token만 받으며, Tushare realtime 기능은 A주에 대해서만 선언됩니다.
 
-其中 `unknown` 表示尚未执行运行态探测，`unconfigured` 表示缺少必要配置，`degraded` 表示前置优先源不可用但后续源仍可消费。选股 source health 在冷启动、成功数和失败数都为 0 时保持 `unknown`，不会把尚未调用的数据源提前标成 `ok`。后续 Data Center 可以在同一结构上追加 last_success、coverage、cooldown 和运行历史，不需要各页面各自维护数据质量口径。
+여기서 `unknown`은 아직 런타임 탐지를 실행하지 않았음을, `unconfigured`는 필요한 설정이 없음을, `degraded`는 앞선 우선 소스를 사용할 수 없지만 후속 소스는 여전히 사용할 수 있음을 의미합니다. 종목 스크리닝 source health는 콜드 스타트 시 성공 수와 실패 수가 모두 0이면 `unknown`을 유지하며, 아직 호출되지 않은 데이터 소스를 미리 `ok`로 표시하지 않습니다. 이후 Data Center는 같은 구조 위에 last_success, coverage, cooldown 및 실행 이력을 추가할 수 있으며, 각 페이지가 데이터 품질 기준을 따로 관리할 필요가 없습니다.
 
-## 总体链路图
+## 전체 경로도
 
 ```mermaid
 flowchart TD
-    Q[用户触发分析/选股/大盘复盘] --> S{场景}
+    Q[사용자가 분석/종목 스크리닝/시장 지수 장 마감 리뷰 트리거] --> S{시나리오}
 
-    S --> D[个股日线与技术面]
-    S --> R[实时行情]
-    S --> A[选股/热点]
-    S --> M[大盘复盘]
+    S --> D[개별 종목 일봉과 기술적 지표]
+    S --> R[실시간 시세]
+    S --> A[종목 스크리닝/핫 테마]
+    S --> M[시장 지수 장 마감 리뷰]
 
-    D --> C[本地 stock_daily 缓存]
-    C -->|命中且新鲜| COK[复用缓存]
-    C -->|缺失或过期| DM{市场}
-    DM -->|A 股个股/未登记标的| CN[按 priority 动态排序: TickPlus/Efinance/AkShare/Tushare/TickFlow/Pytdx/Baostock/YFinance/Tencent]
-    DM -->|已登记沪深指数| CNI[Tencent -> AkShare -> TickFlow -> YFinance]
-    DM -->|港股| HK[Futu if configured -> Longbridge/AkShare/YFinance fallback]
-    DM -->|美股| US[Longbridge/YFinance -> Finnhub/AlphaVantage -> Stooq]
+    D --> C[로컬 stock_daily 캐시]
+    C -->|적중 및 최신| COK[캐시 재사용]
+    C -->|누락 또는 만료| DM{시장}
+    DM -->|A주 개별 종목/미등록 종목| CN[priority 동적 정렬: TickPlus/Efinance/AkShare/Tushare/TickFlow/Pytdx/Baostock/YFinance/Tencent]
+    DM -->|등록된 상하이·선전 지수| CNI[Tencent -> AkShare -> TickFlow -> YFinance]
+    DM -->|홍콩 주식| HK[Futu if configured -> Longbridge/AkShare/YFinance fallback]
+    DM -->|미국 주식| US[Longbridge/YFinance -> Finnhub/AlphaVantage -> Stooq]
 
     R --> RP[REALTIME_SOURCE_PRIORITY]
     RP --> RS[Tencent -> AkShare Sina -> Efinance -> AkShare EM]
@@ -82,7 +82,7 @@ flowchart TD
     TF -->|yes| TFM[TickFlow indices and market breadth]
     TF -->|no or failed| MF[AkShare/Tushare/Efinance fallback]
 
-    CN --> QL[质量标记: source/fallback/stale/fetch_failed]
+    CN --> QL[품질 표시: source/fallback/stale/fetch_failed]
     CNI --> QL
     HK --> QL
     US --> QL
@@ -95,97 +95,97 @@ flowchart TD
     MF --> QL
 ```
 
-## 失败与降级图
+## 실패와 강등 도해
 
 ```mermaid
 flowchart LR
-    A[请求某个数据块] --> B{当前源成功且数据有效?}
-    B -->|是| OK[返回数据并记录 source]
-    B -->|否| E[记录失败原因]
-    E --> F{还有下一个可用源?}
-    F -->|有| N[切换到下一源]
+    A[특정 데이터 블록 요청] --> B{현재 소스 성공 및 데이터 유효?}
+    B -->|예| OK[데이터 반환 및 source 기록]
+    B -->|아니오| E[실패 원인 기록]
+    E --> F{다음 사용 가능한 소스가 있는가?}
+    F -->|있음| N[다음 소스로 전환]
     N --> B
-    F -->|没有| C{有 last-good cache?}
-    C -->|有| STALE[返回 stale/fallback 数据并提示降级]
-    C -->|没有| FAIL[返回 fetch_failed/稳定空态]
+    F -->|없음| C{last-good cache가 있는가?}
+    C -->|있음| STALE[stale/fallback 데이터 반환 및 강등 안내]
+    C -->|없음| FAIL[fetch_failed/안정적인 빈 상태 반환]
 
-    E --> H{同源连续失败达到阈值?}
-    H -->|是| CB[短期熔断该源]
-    H -->|否| KEEP[保留在候选链中]
-    CB --> SKIP[后续请求先跳过该源]
-    SKIP --> RECOVER[冷却后半开探测恢复]
+    E --> H{같은 소스 연속 실패가 임계값 도달?}
+    H -->|예| CB[해당 소스 단기 서킷 브레이크]
+    H -->|아니오| KEEP[후보 체인에 유지]
+    CB --> SKIP[이후 요청은 해당 소스를 먼저 건너뜀]
+    SKIP --> RECOVER[쿨다운 후 half-open 탐지로 복구]
 ```
 
-当前日线源熔断策略为连续失败 3 次后短期冷却约 5 分钟。它的目的不是永久禁用数据源，而是避免一个短时间不可用的源拖慢整批分析。
+현재 일봉 소스 서킷 브레이크 전략은 연속 3회 실패 후 약 5분간 단기 쿨다운하는 것입니다. 목적은 데이터 소스를 영구적으로 비활성화하는 것이 아니라, 잠시 사용할 수 없는 소스 하나가 전체 일괄 분석을 느리게 만드는 것을 방지하는 것입니다.
 
-对于需要按积分档位授权的 Tushare Pro（及 `TUSHARE_HTTP_URL` 兼容网关），系统额外提供**按接口（`api_name`）粒度的权限熔断跳过**：当某个高门槛接口（如 `cyq_chips`、`moneyflow_ind_ths`、`daily_basic`、`hk_daily` 等）返回 `40203` 或“没有访问该接口的权限 / 积分不足”时，不再重试且在当前 Token 作用域内自动冷却跳过该接口（默认 6 小时，更换 Token 立即刷新），后续股票不消耗每分钟配额直接回退备用源，同时保留同一 Token 下已有权限接口（如 `daily`、`trade_cal`、`stock_basic`）正常使用；“每分钟/每天最多访问”频次限流仍按配额限流处理，不会被误判为无权限。
+포인트 등급별로 권한이 부여되는 Tushare Pro(및 `TUSHARE_HTTP_URL` 호환 게이트웨이)에 대해서는 시스템이 추가로 **인터페이스(`api_name`) 단위의 권한 서킷 브레이크 건너뛰기**를 제공합니다: 진입 장벽이 높은 인터페이스(`cyq_chips`, `moneyflow_ind_ths`, `daily_basic`, `hk_daily` 등)가 `40203` 또는 "没有访问该接口的权限 / 积分不足"(해당 인터페이스 접근 권한 없음 / 포인트 부족)를 반환하면 더 이상 재시도하지 않고 현재 Token 범위 내에서 해당 인터페이스를 자동으로 쿨다운하여 건너뜁니다(기본 6시간, Token을 바꾸면 즉시 갱신). 이후 종목은 분당 할당량을 소비하지 않고 바로 대체 소스로 폴백하며, 같은 Token에서 권한이 있는 인터페이스(`daily`, `trade_cal`, `stock_basic` 등)는 정상적으로 계속 사용됩니다. "每分钟/每天最多访问"(분당/일당 최대 접근) 빈도 제한은 여전히 할당량 속도 제한으로 처리되며, 권한 없음으로 오판되지 않습니다.
 
-权限作用域同时区分接入地址：只统一 URL 协议和主机名的大小写，保留路径、查询参数及尾部斜杠。切换到大小写不同的网关路由后，Fetcher、选股快照及日线链路不会继承旧路由的权限冷却；选股日线同时重置连续失败计数，使 `source="auto"` 能重新优先尝试 Tushare。格式错误的接入地址由请求链路报告失败，权限作用域计算不会阻断备用源回退。
+권한 범위는 접속 주소도 구분합니다: URL 프로토콜과 호스트명의 대소문자만 통일하고, 경로, 쿼리 파라미터 및 끝의 슬래시는 유지합니다. 대소문자가 다른 게이트웨이 라우트로 전환하면 Fetcher, 종목 스크리닝 스냅샷 및 일봉 경로는 이전 라우트의 권한 쿨다운을 이어받지 않습니다. 종목 스크리닝 일봉은 연속 실패 횟수도 초기화하여 `source="auto"`가 다시 Tushare를 우선 시도할 수 있도록 합니다. 형식이 잘못된 접속 주소는 요청 경로에서 실패로 보고되며, 권한 범위 계산이 대체 소스 폴백을 막지는 않습니다.
 
-日线管理器将上述权限拒绝（包括缓存命中）视为接口不可用，不计入整源的连续故障次数，也不清除此前的网络故障记录。因此连续查询无权限的 ETF `fund_daily` 不会禁用仍有权限的 A 股 `daily`，反向亦然。如果整源已因网络故障进入半开探测，权限拒绝会释放该次探测并回到原有短期冷却，避免半开名额被占用而无法恢复。HTTP 服务故障等仍按原有连续失败策略熔断。
+일봉 관리자는 위의 권한 거부(캐시 적중 포함)를 인터페이스 사용 불가로 간주하며, 소스 전체의 연속 장애 횟수에 포함하지 않고 이전의 네트워크 장애 기록도 지우지 않습니다. 따라서 권한이 없는 ETF `fund_daily`를 연속 조회해도 여전히 권한이 있는 A주 `daily`가 비활성화되지 않으며, 그 반대도 마찬가지입니다. 소스 전체가 이미 네트워크 장애로 half-open 탐지에 들어간 경우, 권한 거부는 해당 탐지를 해제하고 기존 단기 쿨다운으로 돌아가 half-open 슬롯이 점유되어 복구되지 못하는 일을 방지합니다. HTTP 서비스 장애 등은 여전히 기존 연속 실패 전략에 따라 서킷 브레이크됩니다.
 
-## 选股与热点链路
+## 종목 스크리닝과 핫 테마 경로
 
 ```mermaid
 flowchart TD
-    UI[Web 选股/热点入口] --> API[/api/v1/screening/]
+    UI[Web 종목 스크리닝/핫 테마 진입점] --> API[/api/v1/screening/]
 
     API --> SCREEN{screen}
-    SCREEN --> ENV[注入 DSA LLM 与数据源运行环境]
-    ENV --> CACHE{5 分钟内有成功快照?}
+    SCREEN --> ENV[DSA LLM 및 데이터 소스 실행 환경 주입]
+    ENV --> CACHE{5분 내 성공한 스냅샷이 있는가?}
     CACHE -->|yes| RESULT
-    CACHE -->|no| SNAP[内建 snapshot 源优先级]
+    CACHE -->|no| SNAP[내장 snapshot 소스 우선순위]
     SNAP --> TS{TUSHARE_TOKEN?}
     TS -->|yes| SP1[tushare -> sina -> efinance -> akshare_em -> em_datacenter]
     TS -->|no| SP2[sina -> efinance -> akshare_em -> em_datacenter]
     ENV --> DAILY[DSA provider context]
     DAILY --> DFM[DataFetcherManager: TickPlus/Tushare/Efinance/Tencent/AkShare/TickFlow/Pytdx/Baostock/YFinance]
-    DFM --> RESULT[候选股 + source_errors/warnings/llm_parse_errors]
+    DFM --> RESULT[후보 종목 + source_errors/warnings/llm_parse_errors]
 
-    API --> HOT{hotspots，与 screen 并行}
+    API --> HOT{hotspots, screen과 병렬}
     HOT --> HP{provider specified?}
     HP -->|no| EM[DSA EastMoney provider]
-    HP -->|yes| CUSTOM[指定 provider/env provider]
-    EM --> LIVE[实时热点榜单，详情按需加载]
-    LIVE -->|成功| HCACHE[写入热点 last-good cache]
-    LIVE -->|失败| OLD[读取 hotspots.json / hotspot_details]
-    OLD -->|无缓存| EMPTY[稳定空态 + eastmoney_hotspot_unavailable]
+    HP -->|yes| CUSTOM[지정 provider/env provider]
+    EM --> LIVE[실시간 핫 테마 순위, 상세는 필요 시 로드]
+    LIVE -->|성공| HCACHE[핫 테마 last-good cache에 기록]
+    LIVE -->|실패| OLD[hotspots.json / hotspot_details 읽기]
+    OLD -->|캐시 없음| EMPTY[안정적인 빈 상태 + eastmoney_hotspot_unavailable]
 ```
 
-## 推荐配置档
+## 권장 설정 프로필
 
-### 免费模式
+### 무료 모드
 
-适合个人试用，依赖免费源自动 fallback。优点是不需要 token；缺点是更容易遇到上游限流或临时接口变化。
+개인 체험에 적합하며, 무료 소스의 자동 fallback에 의존합니다. 장점은 token이 필요 없다는 것이고, 단점은 업스트림 속도 제한이나 일시적인 인터페이스 변경을 더 쉽게 만난다는 것입니다.
 
 ```env
 REALTIME_SOURCE_PRIORITY=tencent,akshare_sina,efinance,akshare_em
 ENABLE_EASTMONEY_PATCH=true
 ```
 
-### A 股稳定模式
+### A주 안정 모드
 
-适合经常跑选股、批量分析或对外服务。A 股 / ETF 行情首选推荐 [TickPlus](http://www.tickplus.org/register?reg=5433cf922395)；ETF 轮动使用独立前复权实例。Tushare 用于增强普通 A 股日线与快照稳定性；TickFlow 可增强普通 A 股日 K、已登记指数固定 fallback、实时行情和大盘复盘（实时行情需显式加入 `REALTIME_SOURCE_PRIORITY`）；免费源继续作为兜底。
+종목 스크리닝, 일괄 분석을 자주 실행하거나 외부에 서비스를 제공하는 경우에 적합합니다. A주 / ETF 시세는 [TickPlus](http://www.tickplus.org/register?reg=5433cf922395)를 우선 추천하며, ETF 로테이션은 독립된 수정주가(前复权) 인스턴스를 사용합니다. Tushare는 일반 A주 일봉과 스냅샷의 안정성을 강화하는 데 사용됩니다. TickFlow는 일반 A주 일봉, 등록된 지수 고정 fallback, 실시간 시세 및 시장 지수 장 마감 리뷰를 강화할 수 있습니다(실시간 시세는 `REALTIME_SOURCE_PRIORITY`에 명시적으로 추가해야 함). 무료 소스는 계속 폴백으로 사용됩니다.
 
 ```env
 TICKPLUS_API_KEY=your_tickplus_key
 TUSHARE_TOKEN=your_tushare_token
-# 可选：指数及大盘复盘增强
+# 선택: 지수 및 시장 지수 장 마감 리뷰 강화
 # TICKFLOW_API_KEY=your_tickflow_key
 
 REALTIME_SOURCE_PRIORITY=tickplus,tushare,tencent,akshare_sina,efinance,akshare_em
 SNAPSHOT_SOURCE_PRIORITY=tushare,sina,efinance,akshare_em,em_datacenter
 
-# 选股运行期默认值；显式配置时会保留你的值
+# 종목 스크리닝 런타임 기본값. 명시적으로 설정하면 사용자 값이 유지됩니다
 DAILY_FETCH_RETRIES=3
 DAILY_FETCH_MAX_WORKERS=1
 ```
 
-注意：TickFlow 能力按套餐权限分层；权限不足或请求失败时会 fail-open 回退到现有免费源，不建议把它当成所有市场行情的唯一来源。
+주의: TickFlow 기능은 요금제 권한별로 계층화되어 있습니다. 권한이 부족하거나 요청이 실패하면 fail-open으로 기존 무료 소스로 폴백하므로, 이를 모든 시장 시세의 유일한 출처로 삼는 것은 권장하지 않습니다.
 
-### 港股 / 美股稳定模式
+### 홍콩 주식 / 미국 주식 안정 모드
 
-适合港美股组合、持仓和个股分析。Longbridge 配置后优先参与港美股链路；YFinance、Finnhub、AlphaVantage 作为兜底。
+홍콩·미국 주식 포트폴리오, 보유 포지션 및 개별 종목 분석에 적합합니다. Longbridge를 설정하면 홍콩·미국 주식 경로에 우선 참여하며, YFinance, Finnhub, AlphaVantage가 폴백으로 사용됩니다.
 
 ```env
 LONGBRIDGE_OAUTH_CLIENT_ID=your_client_id
@@ -195,7 +195,7 @@ FINNHUB_API_KEY=your_finnhub_key
 ALPHAVANTAGE_API_KEY=your_alphavantage_key
 ```
 
-如果仍使用 Legacy Longbridge 凭证，也可以继续配置：
+여전히 Legacy Longbridge 자격 증명을 사용한다면 계속 설정할 수 있습니다:
 
 ```env
 LONGBRIDGE_APP_KEY=your_app_key
@@ -203,82 +203,82 @@ LONGBRIDGE_APP_SECRET=your_app_secret
 LONGBRIDGE_ACCESS_TOKEN=your_access_token
 ```
 
-## 用户可见提示建议
+## 사용자에게 보이는 안내 권장 사항
 
-对外沟通时建议区分三类情况：
+외부와 소통할 때는 세 가지 상황을 구분하는 것을 권장합니다:
 
-| 情况 | 建议提示 |
+| 상황 | 권장 안내 |
 | --- | --- |
-| 单个源失败但 fallback 成功 | 本次使用了降级数据源，分析仍可继续；报告中会标记实际成功源。 |
-| 多个源失败但有缓存 | 实时源不可用，本次使用上一次成功缓存；结论会降低置信度。 |
-| 全部源失败且无缓存 | 当前数据不可用，请稍后重试。普通 A 股 / ETF 可优先检查 TickPlus，再检查 Tushare/TickFlow；已登记指数应检查 Tencent/AkShare 连通性或配置 TickFlow；港美股可检查 Longbridge。 |
+| 단일 소스가 실패했지만 fallback이 성공 | 이번에는 강등된 데이터 소스를 사용했으며 분석은 계속 진행됩니다. 리포트에 실제로 성공한 소스가 표시됩니다. |
+| 여러 소스가 실패했지만 캐시가 있음 | 실시간 소스를 사용할 수 없어 이번에는 마지막으로 성공한 캐시를 사용했습니다. 결론의 신뢰도가 낮아집니다. |
+| 모든 소스가 실패하고 캐시도 없음 | 현재 데이터를 사용할 수 없으니 잠시 후 다시 시도하세요. 일반 A주 / ETF는 TickPlus를 먼저 확인하고 그다음 Tushare/TickFlow를 확인하세요. 등록된 지수는 Tencent/AkShare 연결성을 확인하거나 TickFlow를 설정하세요. 홍콩·미국 주식은 Longbridge를 확인하세요. |
 
-普通 A 股日线使用 `cn` 健康度命名空间，已登记指数固定链使用独立的 `cn_index` 命名空间；任一链的连续失败不会熔断另一条链。指数源返回空结果时会继续 fallback 并记录诊断，四源全部失败则返回空结果和空来源；普通股票保留既有最终异常语义。
+일반 A주 일봉은 `cn` 건강 상태 네임스페이스를 사용하고, 등록된 지수 고정 체인은 독립된 `cn_index` 네임스페이스를 사용합니다. 어느 한 체인의 연속 실패가 다른 체인을 서킷 브레이크하지 않습니다. 지수 소스가 빈 결과를 반환하면 계속 fallback하고 진단을 기록하며, 네 소스가 모두 실패하면 빈 결과와 빈 출처를 반환합니다. 일반 종목은 기존의 최종 예외 의미를 유지합니다.
 
-### 新闻面证据缺失的报告标注（已实现）
+### 뉴스 측면 증거 누락 리포트 표시(구현됨)
 
-报告会区分新闻检索**未执行**和**执行后零命中**，分别渲染对应提示：
+리포트는 뉴스 검색이 **실행되지 않음**과 **실행 후 적중 0건**을 구분하여 각각 해당 안내를 렌더링합니다:
 
-> ⚠️ 未配置搜索渠道，本次分析未纳入新闻面证据。
+> ⚠️ 검색 채널이 설정되지 않아, 이번 분석에는 뉴스 측면 증거가 포함되지 않았습니다.
 
-> ⚠️ 本次未获取到可用的新闻面数据，以下结论未纳入新闻维度证据。
+> ⚠️ 이번에는 사용 가능한 뉴스 데이터를 가져오지 못해, 아래 결론에는 뉴스 차원의 증거가 포함되지 않았습니다.
 
-覆盖 dashboard、brief、个股与日报四个渲染路径，以及历史 Markdown、分享图片和 Web
-报告详情；中文、英文、韩文报告使用各自的披露文案。该提示的判定独立于模型输出：
-即使 LLM 按 schema 写出了 `market_sentiment` / `hot_topics`，只要检索零命中就照常提示，
-避免出现「展示模型生成的情绪判断、却隐瞒无新闻证据」这一组合。
+dashboard, brief, 개별 종목 및 일일 리포트의 네 가지 렌더링 경로와 이력 Markdown, 공유 이미지 및 Web
+리포트 상세를 커버하며, 중국어, 영어, 한국어 리포트는 각각의 공시 문구를 사용합니다. 이 안내의 판정은 모델 출력과 독립적입니다:
+LLM이 schema에 따라 `market_sentiment` / `hot_topics`를 작성했더라도 검색 적중이 0건이면 그대로 안내를 표시하여,
+「모델이 생성한 심리 판단은 보여 주면서 뉴스 증거가 없다는 사실은 숨기는」 조합이 나타나지 않도록 합니다.
 
-判定依据是 `AnalysisResult.news_result_count`：
+판정 근거는 `AnalysisResult.news_result_count`입니다:
 
-| 取值 | 含义 | 是否提示 |
+| 값 | 의미 | 안내 여부 |
 | --- | --- | --- |
-| `None` | 未执行检索（未配置搜索渠道） | **是**——明确说明本次分析没有新闻面证据 |
-| `0` | 执行了检索但零命中（搜索源限流、全部失败等） | **是** |
-| `> 0` | 正常拿到新闻 | 否 |
+| `None` | 검색 미실행(검색 채널 미설정) | **예**——이번 분석에 뉴스 측면 증거가 없음을 명확히 설명 |
+| `0` | 검색은 실행했지만 적중 0건(검색 소스 속도 제한, 전체 실패 등) | **예** |
+| `> 0` | 정상적으로 뉴스를 가져옴 | 아니오 |
 
-新记录会把该三态值随分析结果持久化，保证实时报告和历史报告一致。旧记录若没有保存
-`news_result_count`，其新闻检索状态只能视为未知，历史展示保持原样，不会倒推为“未配置搜索渠道”。
+새 기록은 이 세 가지 상태 값을 분석 결과와 함께 영속화하여 실시간 리포트와 이력 리포트의 일관성을 보장합니다. 이전 기록에
+`news_result_count`가 저장되어 있지 않으면 해당 뉴스 검색 상태는 알 수 없음으로만 간주되며, 이력 표시는 그대로 유지되고 "검색 채널 미설정"으로 역추론하지 않습니다.
 
-## 资金流数据边界
+## 자금 흐름 데이터 경계
 
-个股资金流通过 AkShare `stock_individual_fund_flow` 显式传入股票代码和沪深北市场，按有效日期选择最新交易日，读取 `主力净流入-净额`（元）。不把净占比、排名、默认股票或其他股票的数据当成目标股票的资金流。当前日线接口不提供 5 日 / 10 日累计金额，这两个字段保持缺失。
+개별 종목 자금 흐름은 AkShare `stock_individual_fund_flow`에 종목 코드와 상하이·선전·베이징 시장을 명시적으로 전달하고, 유효한 날짜에 따라 최신 거래일을 선택하여 `主力净流入-净额`(위안)을 읽습니다. 순비율, 순위, 기본 종목 또는 다른 종목의 데이터를 대상 종목의 자금 흐름으로 취급하지 않습니다. 현재 일봉 인터페이스는 5일 / 10일 누적 금액을 제공하지 않으므로, 이 두 필드는 누락 상태로 유지됩니다.
 
-行业排名只读取 `stock_sector_fund_flow_rank` 的 `今日主力净流入-净额`，不降级到某个行业的个股明细表。行业金额中的缺失值及正负无穷值被过滤，零值和负值保留；全部金额无效时返回空排名，仍保留已取得的个股金额及来源链。个股源失败时仍可返回行业排名；没有有效日期或有限金额时不标记个股资金流成功。上述边界遵循 [AkShare 官方接口契约](https://akshare.akfamily.xyz/data/stock/stock.html)。本节为中文专题说明，没有对应英文文档。
+업종 순위는 `stock_sector_fund_flow_rank`의 `今日主力净流入-净额`만 읽으며, 특정 업종의 개별 종목 상세 표로 강등하지 않습니다. 업종 금액의 누락 값과 양/음의 무한대 값은 필터링되고, 0과 음수 값은 유지됩니다. 모든 금액이 유효하지 않으면 빈 순위를 반환하지만, 이미 가져온 개별 종목 금액과 출처 체인은 유지됩니다. 개별 종목 소스가 실패해도 업종 순위는 반환될 수 있으며, 유효한 날짜나 유한한 금액이 없으면 개별 종목 자금 흐름을 성공으로 표시하지 않습니다. 위 경계는 [AkShare 공식 인터페이스 계약](https://akshare.akfamily.xyz/data/stock/stock.html)을 따릅니다. 이 절은 중국어 원문 주제 설명이며, 대응하는 영어 문서가 없습니다.
 
-## 后续可做的产品化增强
+## 향후 가능한 제품화 강화
 
-1. 数据源 Doctor 页面：展示每个源最近成功时间、失败原因、熔断状态和下一次恢复探测时间。
-2. 一键推荐配置：根据市场选择生成 `.env` 片段，例如“A 股稳定模式”“港美股稳定模式”“免费模式”。
-3. 选股状态面板：直接展示 snapshot/daily source health，让用户知道是 Sina、Efinance、AkShare 还是 Tushare 出问题。
-4. 批量任务限速策略：对免费源自动降低并发，优先复用本地日线缓存，减少触发上游限流。
-5. 可选商业源接入：只有在现有 Tushare / TickFlow / Longbridge / Finnhub / AlphaVantage 仍不能覆盖需求时，再考虑新增 Twelve Data、Massive/Polygon、Nasdaq Data Link 等源。
+1. 데이터 소스 Doctor 페이지: 각 소스의 최근 성공 시간, 실패 원인, 서킷 브레이크 상태 및 다음 복구 탐지 시간을 표시합니다.
+2. 원클릭 권장 설정: 시장 선택에 따라 `.env` 조각을 생성합니다. 예: "A주 안정 모드", "홍콩·미국 주식 안정 모드", "무료 모드".
+3. 종목 스크리닝 상태 패널: snapshot/daily source health를 직접 표시하여 사용자가 Sina, Efinance, AkShare, Tushare 중 어디에 문제가 있는지 알 수 있게 합니다.
+4. 일괄 작업 속도 제한 전략: 무료 소스에 대해 동시성을 자동으로 낮추고, 로컬 일봉 캐시를 우선 재사용하여 업스트림 속도 제한 발생을 줄입니다.
+5. 선택적 상용 소스 연결: 기존 Tushare / TickFlow / Longbridge / Finnhub / AlphaVantage로도 요구를 충족할 수 없을 때에만 Twelve Data, Massive/Polygon, Nasdaq Data Link 등의 소스 추가를 고려합니다.
 
-## 财务摘要表结构
+## 재무 요약 표 구조
 
-新浪当前还使用 `营业总收入增长率`、`归属母公司净利润增长率`、`净资产收益率(ROE)` 和 `经营现金流量净额`。这些标签与已有规范字段作明确映射，不通过模糊匹配把金额和增长率混用；原有带单位标签继续支持。
+Sina(新浪)는 현재 `营业总收入增长率`, `归属母公司净利润增长率`, `净资产收益率(ROE)`, `经营现金流量净额`도 사용합니다. 이 라벨들은 기존 정규 필드와 명확하게 매핑되며, 모호한 매칭으로 금액과 증가율을 섞어 쓰지 않습니다. 기존의 단위가 포함된 라벨도 계속 지원됩니다.
 
-AkShare `stock_financial_abstract` 返回“指标行 + 报告期列”的宽表。适配层选取最新有效报告期列，以明确的指标名读取收入、归母净利润、经营现金流、同比增长率、ROE 和毛利率。同比百分比不能填入金额字段；缺失值保持缺失，不跨报告期补值。仅有报告日期或全部指标为空时，不标记财务数据成功。普通行表仍沿用现有解析路径。
+AkShare `stock_financial_abstract`는 "지표 행 + 보고 기간 열" 형태의 와이드 테이블을 반환합니다. 어댑터 계층은 최신 유효 보고 기간 열을 선택하고, 명확한 지표명으로 매출, 지배주주 순이익, 영업 현금 흐름, 전년 대비 증가율, ROE 및 매출총이익률을 읽습니다. 전년 대비 백분율을 금액 필드에 넣을 수 없으며, 누락 값은 누락 상태로 유지하고 보고 기간을 넘어 값을 보충하지 않습니다. 보고 날짜만 있거나 모든 지표가 비어 있으면 재무 데이터를 성공으로 표시하지 않습니다. 일반 행 테이블은 여전히 기존 파싱 경로를 따릅니다.
 
-指标别名兼容上游带单位的名称，包括 `营业总收入(元)`、`归属净利润(元)`、`营业总收入同比增长(%)`、`归属净利润同比增长(%)`、`经营现金流量净额(元)`、`净资产收益率(加权)(%)` 和 `销售毛利率(%)`；仍按完整名称精确匹配，避免混淆金额、百分比与不同口径的指标。
+지표 별칭은 업스트림의 단위가 포함된 이름과 호환되며, `营业总收入(元)`, `归属净利润(元)`, `营业总收入同比增长(%)`, `归属净利润同比增长(%)`, `经营现金流量净额(元)`, `净资产收益率(加权)(%)`, `销售毛利率(%)`를 포함합니다. 여전히 전체 이름으로 정확히 매칭하여 금액, 백분율 및 기준이 다른 지표가 혼동되지 않도록 합니다.
 
-接口形状参考 [AkShare 官方文档](https://akshare.akfamily.xyz/data/stock/stock.html)。本节为中文专题说明，没有对应英文文档。
+인터페이스 형태는 [AkShare 공식 문서](https://akshare.akfamily.xyz/data/stock/stock.html)를 참고했습니다. 이 절은 중국어 원문 주제 설명이며, 대응하는 영어 문서가 없습니다.
 
-## 基本面耗时诊断
+## 펀더멘털 소요 시간 진단
 
-基本面调用的 `duration_ms` 表示本次调用实际等待的毫秒数，使用单调时钟计时，包括成功、异常、等待超时和线程池拒绝。它不表示配置的超时预算；线程池已满时通常会快速返回。超时只停止当前等待，不证明后台请求已退出，因此不能单凭耗时是否等于预算判断请求“挂死”。本次诊断修复不改变线程槽位和取消语义。本说明没有对应英文专题文档。
+펀더멘털 호출의 `duration_ms`는 이번 호출에서 실제로 대기한 밀리초 수를 나타내며, 단조 시계로 측정하고 성공, 예외, 대기 시간 초과 및 스레드 풀 거부를 모두 포함합니다. 이는 설정된 타임아웃 예산을 의미하지 않으며, 스레드 풀이 가득 차면 보통 빠르게 반환됩니다. 타임아웃은 현재 대기만 멈출 뿐 백그라운드 요청이 종료되었음을 증명하지 않으므로, 소요 시간이 예산과 같은지만으로 요청이 "멈췄다"고 판단할 수 없습니다. 이번 진단 수정은 스레드 슬롯과 취소 의미를 바꾸지 않습니다. 이 설명에는 대응하는 영어 주제 문서가 없습니다.
 
-## 基本面超时与后台任务
+## 펀더멘털 타임아웃과 백그라운드 작업
 
-基本面 fetch 超时只结束本轮等待，Python 线程中的第三方调用仍可能继续运行。每个管理器的 8 个后台槽位只在真实任务结束后释放，不能把“返回 timeout”当作取消成功。
+펀더멘털 fetch 타임아웃은 이번 대기만 끝낼 뿐이며, Python 스레드 안의 서드파티 호출은 계속 실행될 수 있습니다. 각 관리자의 8개 백그라운드 슬롯은 실제 작업이 끝난 뒤에만 해제되므로, "timeout 반환"을 취소 성공으로 간주할 수 없습니다.
 
-对于 AkShare 财务包、资金流、龙虎榜三个独立操作，首次超时后，只要该操作仍有超时任务在后台运行，当前进程内的后续请求（包括其他股票、重新创建的分析管理器）就会快速返回 `timeout: previous request still running`，不再重复启动相同操作。真实任务成功或异常退出后自动解除保护；若同批并发中已有多个任务超时，需要全部退出。健康调用的并发不变，实时估值、板块多源 fallback 及其他提供方的路径不受此保护键影响。
+AkShare 재무 패키지, 자금 흐름, 룽후방(龙虎榜)의 세 가지 독립 작업에 대해서는, 첫 타임아웃 이후 해당 작업에 아직 백그라운드에서 실행 중인 타임아웃 작업이 있는 한, 현재 프로세스 내의 후속 요청(다른 종목, 새로 생성된 분석 관리자 포함)은 빠르게 `timeout: previous request still running`을 반환하며 같은 작업을 다시 시작하지 않습니다. 실제 작업이 성공하거나 예외로 종료되면 보호가 자동으로 해제됩니다. 같은 배치의 동시 실행 중 여러 작업이 이미 타임아웃되었다면 모두 종료되어야 합니다. 정상 호출의 동시성은 변하지 않으며, 실시간 밸류에이션, 섹터 다중 소스 fallback 및 기타 제공자의 경로는 이 보호 키의 영향을 받지 않습니다.
 
-这是重复请求抑制，不是后台取消或全进程线程上限。保护生效前已经并发进入的请求不会被中止；未接入保护键的操作仍受原来的每管理器槽位限制。某操作永久挂起时，该操作在当前进程中持续降级，其他操作仍可继续；彻底回收永久挂起的第三方调用仍需底层网络 timeout 或单独设计进程隔离，并验证桌面冻结包和跨平台兼容。保护不跨进程共享，不缓存迟到的结果，也不改变既有基本面缓存 TTL。没有新增配置或 API 字段。本节为中文专题说明，没有对应英文文档。
+이는 중복 요청 억제이며, 백그라운드 취소나 프로세스 전체 스레드 상한이 아닙니다. 보호가 적용되기 전에 이미 동시에 진입한 요청은 중단되지 않으며, 보호 키에 연결되지 않은 작업은 여전히 기존의 관리자별 슬롯 제한을 받습니다. 어떤 작업이 영구적으로 멈추면 해당 작업은 현재 프로세스에서 계속 강등되지만 다른 작업은 계속 진행할 수 있습니다. 영구적으로 멈춘 서드파티 호출을 완전히 회수하려면 여전히 하위 네트워크 timeout 또는 별도로 설계된 프로세스 격리가 필요하며, 데스크톱 프리즈 패키지와 크로스 플랫폼 호환성도 검증해야 합니다. 보호는 프로세스 간에 공유되지 않고, 늦게 도착한 결과를 캐시하지 않으며, 기존 펀더멘털 캐시 TTL도 바꾸지 않습니다. 새로운 설정이나 API 필드는 추가되지 않았습니다. 이 절은 중국어 원문 주제 설명이며, 대응하는 영어 문서가 없습니다.
 
-## 官方资料
+## 공식 자료
 
 - Tushare: https://tushare.pro/document/2
-- TickPlus（A 股 / ETF 首选推荐）: http://www.tickplus.org/register?reg=5433cf922395
+- TickPlus(A주 / ETF 우선 추천): http://www.tickplus.org/register?reg=5433cf922395
 - TickFlow: https://tickflow.org/
 - AkShare: https://akshare.akfamily.xyz/
 - Longbridge OpenAPI: https://open.longportapp.com/

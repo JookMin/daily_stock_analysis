@@ -1,6 +1,7 @@
 import apiClient from './index';
 import { toCamelCase } from './utils';
 import { resolveActiveUiLanguage } from '../utils/format';
+import { pickText } from '../i18n/pickText';
 
 export type ExtractItem = {
   code?: string | null;
@@ -72,9 +73,11 @@ export const stocksApi = {
       return { codes: data.codes ?? [], items: data.items };
     }
     throw new Error(
-      resolveActiveUiLanguage() === 'en'
-        ? 'Please provide a file or paste text'
-        : '请提供文件或粘贴文本',
+      pickText(resolveActiveUiLanguage(), {
+        zh: '请提供文件或粘贴文本',
+        en: 'Please provide a file or paste text',
+        ko: '파일을 제공하거나 텍스트를 붙여 넣으세요',
+      }),
     );
   },
 

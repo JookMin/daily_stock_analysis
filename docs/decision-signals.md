@@ -1,89 +1,89 @@
-# DecisionSignal 决策信号专题
+# DecisionSignal 의사결정 신호 주제 문서
 
-本页收口 #1390 P7，说明 DSA 如何把个股分析、Agent、告警和组合风险中的 AI 建议沉淀为可查询、可反馈、可后验评估的 `DecisionSignal` 资产。它是报告之上的结构化索引，不替代 Markdown 报告、`operation_advice`、三态 `decision_type`、告警规则或真实交易系统。
+이 페이지는 #1390 P7을 마무리하며, DSA가 개별 종목 분석, Agent, 경보 및 포트폴리오 위험에서 나온 AI 제안을 조회, 피드백, 사후 평가가 가능한 `DecisionSignal` 자산으로 축적하는 방식을 설명합니다. 이는 리포트 위의 구조화된 인덱스이며, Markdown 리포트, `operation_advice`, 3가지 상태의 `decision_type`, 경보 규칙 또는 실제 거래 시스템을 대체하지 않습니다.
 
-## 能力边界
+## 기능 경계
 
-- `DecisionSignal` 只记录建议、证据摘要、风险、观察条件、生命周期和来源，不执行下单或调仓。
-- 写入失败、提取失败、告警信号关联失败和通知发送失败都不阻断主分析、告警触发或报告保存。
-- #1756 已将 `decision_profile` 字段化并修正 server-side filter、去重、续期和 active 失效语义；#1757 在该正式字段契约上增加用户确认后的 reassess persist。两者都不新增环境变量、config registry 项或 `.env.example` 内容。
-- 当前没有 `DECISION_SIGNAL_*` 开关；信号功能的关闭或回滚通过 revert 对应代码完成。
+- `DecisionSignal`은 제안, 증거 요약, 위험, 관찰 조건, 생명 주기 및 출처만 기록하며, 주문이나 포지션 조정을 실행하지 않습니다.
+- 쓰기 실패, 추출 실패, 경보 신호 연결 실패 및 알림 발송 실패는 모두 주 분석, 경보 트리거 또는 리포트 저장을 막지 않습니다.
+- #1756은 `decision_profile`을 필드화하고 server-side filter, 중복 제거, 갱신 및 active 무효화 의미를 수정했습니다. #1757은 이 정식 필드 계약 위에 사용자 확인 후 reassess persist를 추가했습니다. 둘 다 환경 변수, config registry 항목 또는 `.env.example` 내용을 추가하지 않습니다.
+- 현재 `DECISION_SIGNAL_*` 스위치는 없습니다. 신호 기능을 끄거나 롤백하려면 해당 코드를 revert합니다.
 
-## 字段与枚举
+## 필드와 열거형
 
-核心字段由 `api/v1/schemas/decision_signals.py` 定义，主要包括：
+핵심 필드는 `api/v1/schemas/decision_signals.py`에서 정의하며, 주로 다음을 포함합니다:
 
-- 身份与来源：`stock_code`、`stock_name`、`market`、`source_type`、`source_agent`、`source_report_id`、`trace_id`、`decision_profile`、`trigger_source`。
-- 建议语义：`action`、`action_label`、`confidence`、`score`、`horizon`、`market_phase`、`plan_quality`、`status`。
-- 计划与解释：`entry_low`、`entry_high`、`stop_loss`、`target_price`、`invalidation`、`watch_conditions`、`reason`、`risk_summary`、`catalyst_summary`。
-- 证据与质量：`evidence`、`data_quality_summary`、`metadata`。
-- 生命周期：`expires_at`、`created_at`、`updated_at`。
+- 식별과 출처: `stock_code`, `stock_name`, `market`, `source_type`, `source_agent`, `source_report_id`, `trace_id`, `decision_profile`, `trigger_source`.
+- 제안 의미: `action`, `action_label`, `confidence`, `score`, `horizon`, `market_phase`, `plan_quality`, `status`.
+- 계획과 설명: `entry_low`, `entry_high`, `stop_loss`, `target_price`, `invalidation`, `watch_conditions`, `reason`, `risk_summary`, `catalyst_summary`.
+- 증거와 품질: `evidence`, `data_quality_summary`, `metadata`.
+- 생명 주기: `expires_at`, `created_at`, `updated_at`.
 
-枚举取值：
+열거형 값:
 
-| 字段 | 取值 |
+| 필드 | 값 |
 | --- | --- |
-| `market` | `cn`、`hk`、`us`、`jp`、`kr`、`tw` |
-| `source_type` | `analysis`、`agent`、`alert`、`market_review`、`manual` |
-| `market_phase` | `premarket`、`intraday`、`lunch_break`、`closing_auction`、`postmarket`、`non_trading`、`unknown` |
-| `action` | `buy`、`add`、`hold`、`reduce`、`sell`、`watch`、`avoid`、`alert` |
-| `horizon` | `intraday`、`1d`、`3d`、`5d`、`10d`、`swing`、`long` |
-| `decision_profile` | `conservative`、`balanced`、`aggressive`；数据库 `NULL` 表示 legacy / unknown |
-| `plan_quality` | `complete`、`partial`、`minimal`、`unknown` |
-| `status` | `active`、`expired`、`invalidated`、`closed`、`archived` |
+| `market` | `cn`, `hk`, `us`, `jp`, `kr`, `tw` |
+| `source_type` | `analysis`, `agent`, `alert`, `market_review`, `manual` |
+| `market_phase` | `premarket`, `intraday`, `lunch_break`, `closing_auction`, `postmarket`, `non_trading`, `unknown` |
+| `action` | `buy`, `add`, `hold`, `reduce`, `sell`, `watch`, `avoid`, `alert` |
+| `horizon` | `intraday`, `1d`, `3d`, `5d`, `10d`, `swing`, `long` |
+| `decision_profile` | `conservative`, `balanced`, `aggressive`. 데이터베이스 `NULL`은 legacy / unknown을 의미합니다 |
+| `plan_quality` | `complete`, `partial`, `minimal`, `unknown` |
+| `status` | `active`, `expired`, `invalidated`, `closed`, `archived` |
 
-Web 展示必须把这些 wire value 映射为当前 UI 语言的用户可读标签；API 响应继续保留原始枚举值。
+Web 표시에서는 이 wire value들을 현재 UI 언어의 사용자가 읽을 수 있는 라벨로 매핑해야 하며, API 응답은 원래 열거형 값을 계속 유지합니다.
 
-## Canonical 评分与 action 口径
+## Canonical 점수와 action 기준
 
-个股分析、技术评分 fallback、报告展示 fallback 与 `DecisionSignal` 提取共用 `decision-scale-v1` 口径。`decision_type` 只保留 `buy|hold|sell` 兼容统计；更细的可执行语义以八态 `action` 为准。
+개별 종목 분석, 기술 점수 fallback, 리포트 표시 fallback 및 `DecisionSignal` 추출은 `decision-scale-v1` 기준을 공유합니다. `decision_type`은 `buy|hold|sell` 호환 통계만 유지하며, 더 세밀한 실행 가능 의미는 8가지 상태의 `action`을 기준으로 합니다.
 
-- 用户侧可见面存在两类字段：`operation_advice` 保留文本口径（如“持有观察”），`action` 作为统一 8 态决策口径（如 `hold/watch/reduce`）用于风控、回测与列表展示。新生成或最终保存前重算的个股报告应优先让两者保持一致；历史记录或兼容载荷仍出现语义冲突时，默认以 `action` 为列表、回测、DecisionSignal 等结构化展示的优先字段，`operation_advice` 仅作说明文本保留。
+- 사용자에게 보이는 영역에는 두 종류의 필드가 있습니다: `operation_advice`는 텍스트 기준(예: "보유 관찰")을 유지하고, `action`은 통일된 8가지 상태 의사결정 기준(예: `hold/watch/reduce`)으로서 리스크 관리, 백테스트 및 목록 표시에 사용됩니다. 새로 생성되거나 최종 저장 전에 재계산된 개별 종목 리포트는 두 필드를 우선 일치시켜야 합니다. 이력 기록이나 호환 페이로드에서 여전히 의미 충돌이 나타나면, 기본적으로 `action`을 목록, 백테스트, DecisionSignal 등 구조화된 표시의 우선 필드로 삼고, `operation_advice`는 설명 텍스트로만 유지합니다.
 
-| score | signal key | `action` | legacy `decision_type` | 语义 |
+| score | signal key | `action` | legacy `decision_type` | 의미 |
 | --- | --- | --- | --- | --- |
-| 80-100 | `strong_buy` | `buy` | `buy` | 强烈买入，高胜率机会，可执行买入/加仓计划 |
-| 60-79 | `buy` | `buy` | `buy` | 偏积极机会，允许少量待确认项 |
-| 40-59 | `watch` | `watch` | `hold` | 信号分歧或确认不足，等待触发条件 |
-| 20-39 | `reduce` | `reduce` | `sell` | 风险明显抬升，优先降低暴露 |
-| 0-19 | `sell` | `sell` | `sell` | 趋势或风险显著恶化，优先退出 |
+| 80-100 | `strong_buy` | `buy` | `buy` | 강력 매수, 승률이 높은 기회로 매수/추가 매수 계획을 실행할 수 있음 |
+| 60-79 | `buy` | `buy` | `buy` | 다소 적극적인 기회, 소수의 확인 대기 항목 허용 |
+| 40-59 | `watch` | `watch` | `hold` | 신호가 엇갈리거나 확인이 부족하여 트리거 조건을 기다림 |
+| 20-39 | `reduce` | `reduce` | `sell` | 위험이 뚜렷하게 상승하여 노출 축소를 우선함 |
+| 0-19 | `sell` | `sell` | `sell` | 추세나 위험이 크게 악화되어 청산을 우선함 |
 
-如果 `score >= 60` 但最终 `action` 是 `hold/watch`，或 `score < 40` 但最终 `action` 仍是 `hold/watch`，必须有明确 guardrail 解释，例如 `dashboard.decision_stability.reason`、`dashboard.decision_score_calibration.guardrail_reason` 或 `metadata.guardrail_reason`。风控降级会保留 `raw_score`、`adjusted_score`、`raw_action`、`final_action` 和原因；没有明确原因的中性动作在 DecisionSignal 提取时会按 canonical score 对齐为 `buy/reduce/sell`。
+`score >= 60`인데 최종 `action`이 `hold/watch`이거나, `score < 40`인데 최종 `action`이 여전히 `hold/watch`라면 명확한 guardrail 설명이 있어야 합니다. 예: `dashboard.decision_stability.reason`, `dashboard.decision_score_calibration.guardrail_reason` 또는 `metadata.guardrail_reason`. 리스크 관리 강등은 `raw_score`, `adjusted_score`, `raw_action`, `final_action` 및 원인을 유지합니다. 명확한 원인이 없는 중립 액션은 DecisionSignal 추출 시 canonical score에 맞춰 `buy/reduce/sell`로 정렬됩니다.
 
-## 生命周期、去重与状态
+## 생명 주기, 중복 제거와 상태
 
-`src/services/decision_signal_service.py` 是信号生命周期的主入口：
+`src/services/decision_signal_service.py`가 신호 생명 주기의 주 진입점입니다:
 
-- `horizon` 和 `expires_at` 显式传入时优先。
-- 未传 `horizon` 时，`alert` 或盘前/盘中/午间休市/集合竞价阶段默认 `intraday`，盘后、非交易时段、未知阶段或缺少阶段时默认 `3d`。
-- `intraday` 过期时间优先读取低敏 `metadata.market_phase_summary.minutes_to_close/minutes_to_open`；缺失时按市场 fallback TTL。
-- `expired`、`invalidated`、`closed`、`archived` 不能通过 `PATCH /status` 直接恢复为 `active`。
-- 同源去重优先使用 `(source_report_id, source_type, market, stock_code, decision_profile, action, horizon, market_phase)`；没有 report 但有 `trace_id` 时使用 trace 维度。
-- `decision_profile` 参与信号身份：`NULL` 只与 `NULL` 匹配，非空 profile 只与相同 profile 匹配。Exact dedup、relaxed dedup、horizon/phase fill、expired refresh、active invalidation 和 stale backfill invalidation 都遵循该 same-profile 语义。
-- 新的相反 active 信号只会把同 profile 的旧 active 信号标记为 `invalidated`，并把失效来源写入 metadata。不同非 `NULL` profile 可并存，即使 action 相反。
-- Expired duplicate refresh 不会改写 `decision_profile`，只能刷新同 profile 记录。
+- `horizon`과 `expires_at`을 명시적으로 전달하면 이것이 우선합니다.
+- `horizon`을 전달하지 않은 경우, `alert` 또는 장 시작 전/장중/점심 휴장/단일가 매매 단계에서는 기본값 `intraday`, 장 마감 후, 비거래 시간대, 알 수 없는 단계 또는 단계가 없는 경우에는 기본값 `3d`입니다.
+- `intraday` 만료 시간은 저민감도 `metadata.market_phase_summary.minutes_to_close/minutes_to_open`을 우선 읽으며, 없으면 시장별 fallback TTL을 사용합니다.
+- `expired`, `invalidated`, `closed`, `archived`는 `PATCH /status`로 직접 `active`로 복원할 수 없습니다.
+- 동일 출처 중복 제거는 `(source_report_id, source_type, market, stock_code, decision_profile, action, horizon, market_phase)`를 우선 사용하며, report가 없지만 `trace_id`가 있으면 trace 차원을 사용합니다.
+- `decision_profile`은 신호 식별에 참여합니다: `NULL`은 `NULL`과만 일치하고, 비어 있지 않은 profile은 같은 profile과만 일치합니다. Exact dedup, relaxed dedup, horizon/phase fill, expired refresh, active invalidation 및 stale backfill invalidation은 모두 이 same-profile 의미를 따릅니다.
+- 새로운 반대 방향 active 신호는 같은 profile의 이전 active 신호만 `invalidated`로 표시하고, 무효화 출처를 metadata에 기록합니다. 서로 다른 비 `NULL` profile은 action이 반대이더라도 공존할 수 있습니다.
+- Expired duplicate refresh는 `decision_profile`을 다시 쓰지 않으며, 같은 profile의 기록만 갱신할 수 있습니다.
 
 ## API
 
-当前公开接口由 `api/v1/endpoints/decision_signals.py` 和 `docs/architecture/api_spec.json` 描述：
+현재 공개 인터페이스는 `api/v1/endpoints/decision_signals.py`와 `docs/architecture/api_spec.json`에 기술되어 있습니다:
 
-- `POST /api/v1/decision-signals`：创建或按同源键去重，返回 `{ item, created }`。
-- `GET /api/v1/decision-signals`：分页查询，支持市场、股票、动作、阶段、`decision_profile`、来源、状态、时间范围和持仓过滤。省略或传空 `decision_profile` 不加 profile 条件，返回所有 profile；`decision_profile=unknown` 查询 `NULL` 行；合法 profile 精确匹配。
-- `GET /api/v1/decision-signals/{signal_id}`：查询单条。
-- `PATCH /api/v1/decision-signals/{signal_id}/status`：更新状态和可选 metadata。
-- `GET /api/v1/decision-signals/latest/{stock_code}`：查询股票最新 active 信号。
-- `POST /api/v1/decision-signals/outcomes/run`：显式触发后验评估。
-- `GET /api/v1/decision-signals/outcomes`、`GET /api/v1/decision-signals/outcomes/stats`、`GET /api/v1/decision-signals/{signal_id}/outcomes`：查询后验结果与统计。
-- `GET/PUT /api/v1/decision-signals/{signal_id}/feedback`：查询或写入 useful / not useful 反馈。
-- `POST /api/v1/decision-signals/reassess`：基于来源历史报告快照重新计算不同决策风格下的信号；`persist=false` 只预览，`persist=true` 由服务端重算并保存通过 guardrail 的结果。
+- `POST /api/v1/decision-signals`: 생성하거나 동일 출처 키로 중복 제거하며, `{ item, created }`를 반환합니다.
+- `GET /api/v1/decision-signals`: 페이지 조회. 시장, 종목, 액션, 단계, `decision_profile`, 출처, 상태, 시간 범위 및 보유 포지션 필터를 지원합니다. `decision_profile`을 생략하거나 빈 값으로 전달하면 profile 조건을 추가하지 않고 모든 profile을 반환하며, `decision_profile=unknown`은 `NULL` 행을 조회하고, 유효한 profile은 정확히 일치시킵니다.
+- `GET /api/v1/decision-signals/{signal_id}`: 단건 조회.
+- `PATCH /api/v1/decision-signals/{signal_id}/status`: 상태와 선택적 metadata를 업데이트합니다.
+- `GET /api/v1/decision-signals/latest/{stock_code}`: 종목의 최신 active 신호를 조회합니다.
+- `POST /api/v1/decision-signals/outcomes/run`: 사후 평가를 명시적으로 트리거합니다.
+- `GET /api/v1/decision-signals/outcomes`, `GET /api/v1/decision-signals/outcomes/stats`, `GET /api/v1/decision-signals/{signal_id}/outcomes`: 사후 결과와 통계를 조회합니다.
+- `GET/PUT /api/v1/decision-signals/{signal_id}/feedback`: useful / not useful 피드백을 조회하거나 기록합니다.
+- `POST /api/v1/decision-signals/reassess`: 출처 이력 리포트 스냅샷을 바탕으로 다른 의사결정 스타일에서의 신호를 다시 계산합니다. `persist=false`는 미리 보기만 하고, `persist=true`는 서버가 다시 계산하여 guardrail을 통과한 결과를 저장합니다.
 
-这些接口继承现有 `/api/v1/*` 管理员鉴权；`ADMIN_AUTH_ENABLED=true` 时需要有效管理员会话 Cookie。
+이 인터페이스들은 기존 `/api/v1/*` 관리자 인증을 상속합니다. `ADMIN_AUTH_ENABLED=true`이면 유효한 관리자 세션 Cookie가 필요합니다.
 
-## 决策风格历史表现
+## 의사결정 스타일별 과거 성과
 
-#1758 在现有 `GET /api/v1/decision-signals/outcomes/stats` 响应中追加 `profile_calibration`，没有新增 endpoint、数据库表、配置项或行情请求。旧的全局统计字段和八类单维 breakdown 保持原口径；一条样本仍是一条 `(signal_id, horizon, engine_version)` outcome 记录，同一信号的不同复盘周期会分别计数，不能理解成独立信号数量。
+#1758은 기존 `GET /api/v1/decision-signals/outcomes/stats` 응답에 `profile_calibration`을 추가했으며, 새 endpoint, 데이터베이스 테이블, 설정 항목 또는 시세 요청을 추가하지 않았습니다. 기존 전역 통계 필드와 8가지 단일 차원 breakdown은 원래 기준을 유지합니다. 하나의 샘플은 여전히 하나의 `(signal_id, horizon, engine_version)` outcome 기록이며, 같은 신호의 서로 다른 리뷰 기간은 각각 집계되므로 독립 신호 수로 이해해서는 안 됩니다.
 
-`profile_calibration.minimum_completed_sample_size` 固定为 `30`，breakdowns 包含：
+`profile_calibration.minimum_completed_sample_size`는 `30`으로 고정되며, breakdowns에는 다음이 포함됩니다:
 
 - `decision_profile`
 - `decision_profile_action`
@@ -92,26 +92,26 @@ Web 展示必须把这些 wire value 映射为当前 UI 语言的用户可读标
 - `decision_profile_data_quality_level`
 - `profile_source`
 
-每个 bucket 的 `dimensions` 都是结构化字段，不使用拼接字符串。Profile 校准按以下来源解释：
+각 bucket의 `dimensions`는 모두 구조화된 필드이며, 연결된 문자열을 사용하지 않습니다. Profile 보정은 다음 출처에 따라 해석합니다:
 
-- `decision_profile` 读取关联信号的当前正式字段；`NULL` 或非法值归入 `unknown`，不会回退为 `balanced`。
-- `profile_source` 读取关联信号的当前 metadata，只接受 `auto_default`、`backfill_defaulted`、`legacy_unknown`、`user_selected`，其他情况归入 `unknown`。这是当前归因而非 outcome 时点快照，metadata 被合法替换后统计归属可能变化。
-- `action`、`horizon`、`market_phase`、`data_quality_level` 读取 outcome 已冻结字段。新建 outcome 时 data quality 优先使用 `data_quality_summary` 的显式 level；summary 缺失或有效 JSON 中没有显式 level 时，才使用规范化后的 `metadata.data_quality_level`。已存在的 outcome 不会被这项读取规则静默重写。
+- `decision_profile`은 연결된 신호의 현재 정식 필드를 읽습니다. `NULL`이나 잘못된 값은 `unknown`으로 분류되며, `balanced`로 폴백하지 않습니다.
+- `profile_source`는 연결된 신호의 현재 metadata를 읽으며, `auto_default`, `backfill_defaulted`, `legacy_unknown`, `user_selected`만 허용하고 그 외는 `unknown`으로 분류합니다. 이는 outcome 시점 스냅샷이 아니라 현재 귀속이므로, metadata가 정당하게 교체되면 통계 귀속이 바뀔 수 있습니다.
+- `action`, `horizon`, `market_phase`, `data_quality_level`은 outcome에 고정된 필드를 읽습니다. 새 outcome을 만들 때 data quality는 `data_quality_summary`의 명시적 level을 우선 사용하며, summary가 없거나 유효한 JSON에 명시적 level이 없을 때만 정규화된 `metadata.data_quality_level`을 사용합니다. 이미 존재하는 outcome은 이 읽기 규칙에 의해 조용히 다시 쓰이지 않습니다.
 
-每个 bucket 独立使用 `completed >= 30` 的门槛，父 bucket、全局样本或其他 sibling bucket 都不能解锁它。样本不足时 counts 仍返回，但 `hit_rate_pct`、`avg_stock_return_pct`、`miss_rate_pct`、`unable_rate_pct`、`max_adverse_excursion_pct` 全部为 `null`；Web 只展示样本量和“样本不足，仅供观察。”。样本充足时：
+각 bucket은 독립적으로 `completed >= 30` 기준을 사용하며, 상위 bucket, 전역 샘플 또는 다른 sibling bucket이 이를 해제할 수 없습니다. 샘플이 부족하면 counts는 여전히 반환되지만 `hit_rate_pct`, `avg_stock_return_pct`, `miss_rate_pct`, `unable_rate_pct`, `max_adverse_excursion_pct`는 모두 `null`이며, Web은 샘플 수와 "샘플이 부족하여 참고용으로만 제공됩니다."만 표시합니다. 샘플이 충분하면:
 
-- 命中率为 `hit / (hit + miss)`，未命中率为 `miss / (hit + miss)`，neutral 不进入这两个分母。
-- 无法评估率为 `unable / total`。
-- 标的平均区间涨跌沿用已有 completed outcome 的 `stock_return_pct` 平均值，不代表策略或组合收益。
-- 最大不利波动只使用 outcome 已保存的价格。`buy/add/hold/watch/alert` 按 `(start_price - min_low) / start_price`，`sell/reduce/avoid` 按 `(max_high - start_price) / start_price`，结果不小于 0；价格缺失、非有限或起始价非正时该行不可计算。Bucket 返回可计算行中的最大值；没有可计算行时为 `null`，不会为补齐指标读取行情。
+- 적중률은 `hit / (hit + miss)`, 미적중률은 `miss / (hit + miss)`이며, neutral은 이 두 분모에 포함되지 않습니다.
+- 평가 불가율은 `unable / total`입니다.
+- 종목 평균 구간 등락률은 기존 completed outcome의 `stock_return_pct` 평균값을 그대로 사용하며, 전략이나 포트폴리오 수익을 의미하지 않습니다.
+- 최대 불리 변동은 outcome에 저장된 가격만 사용합니다. `buy/add/hold/watch/alert`는 `(start_price - min_low) / start_price`, `sell/reduce/avoid`는 `(max_high - start_price) / start_price`로 계산하며, 결과는 0보다 작지 않습니다. 가격이 없거나 유한하지 않거나 시작 가격이 양수가 아니면 해당 행은 계산할 수 없습니다. Bucket은 계산 가능한 행 중 최댓값을 반환하며, 계산 가능한 행이 없으면 `null`이고 지표를 채우기 위해 시세를 읽지 않습니다.
 
-Web 在原有“信号表现统计”卡片内提供“保守 / 均衡 / 进取”三个用户入口，固定默认选择均衡，并只提供“按建议动作”和“按复盘周期”两个细分视图。它不排名、不推荐风格，也不增加请求、路由、导航或设置项；旧后端没有 `profile_calibration` 时仍显示原统计卡片。
+Web은 기존 "신호 성과 통계" 카드 안에 "보수 / 균형 / 공격" 세 가지 사용자 진입점을 제공하며, 기본 선택은 균형으로 고정되고 "제안 액션별"과 "리뷰 기간별" 두 가지 세부 보기만 제공합니다. 스타일 순위를 매기거나 추천하지 않으며, 요청, 라우트, 내비게이션 또는 설정 항목도 추가하지 않습니다. 이전 백엔드에 `profile_calibration`이 없으면 기존 통계 카드를 그대로 표시합니다.
 
-## Reassess preview 与 persist
+## Reassess preview와 persist
 
-`reassess` 只使用 `source_report_id` 对应的持久化历史报告快照。`persist=false` 用于用户确认前预览；`persist=true` 会以相同 `source_report_id + decision_profile` 在服务端重新计算，不信任之前 preview 或客户端缓存的任何决策字段。
+`reassess`는 `source_report_id`에 해당하는 영속화된 이력 리포트 스냅샷만 사용합니다. `persist=false`는 사용자 확인 전 미리 보기에 사용되고, `persist=true`는 동일한 `source_report_id + decision_profile`로 서버에서 다시 계산하며, 이전 preview나 클라이언트가 캐시한 어떤 의사결정 필드도 신뢰하지 않습니다.
 
-请求只支持：
+요청은 다음만 지원합니다:
 
 ```json
 {
@@ -121,77 +121,77 @@ Web 在原有“信号表现统计”卡片内提供“保守 / 均衡 / 进取�
 }
 ```
 
-契约边界：
+계약 경계:
 
-- `source_report_id` 是唯一事实来源，重评估只读取对应持久化历史报告快照。
-- Request 只允许 `source_report_id`、`decision_profile`、`persist`。不支持 `signal_id`，也不接受客户端提交 `action`、`score`、`confidence`、`horizon`、`invalidation`、`stop_loss`、`target_price`、`metadata`、`scoring_breakdown` 或 `guardrail_result` 等权威字段；额外字段会返回 HTTP 422，不会被静默忽略。
-- 重评估不会静默抓取实时行情，也不会用当前市场数据补齐历史快照。
-- 来源报告内容验证在 preview/persist 中一致：缺失或非法 `source_report_id` 返回 HTTP 422；报告不存在返回 HTTP 404 `source_report_not_found`；非个股报告返回 HTTP 400 `unsupported_report_type`；持久化快照不足以生成决策信号时返回 HTTP 400 `unsupported_report_snapshot`。Persist 还要求来源报告具有有效 `created_at`，否则返回 HTTP 400 `unsupported_report_snapshot` 且不写库；preview 不依赖该存储生命周期字段。
-- data quality 会归一为 `high`、`medium`、`low`、`poor`、`unknown`，guardrail 只使用归一化后的等级。
-- Preview 成功返回 `preview`、`item=null`、`created=false`；它不写库，也不进入列表、latest 或时间线。
-- Persist 成功返回 `preview=null`、后端权威 `item` 和 `persist_status`。`persist_status=created` 表示新建；`existing` 表示同一字段化 identity 的记录已存在且未被改写；`refreshed` 表示按既有 expired refresh / dimension-fill 语义复用并刷新记录。兼容字段 `created` 只在 `created` 时为 `true`。`persist_status` 只描述本次写入 disposition，不代表 `item.status` 必然为 active；新建的历史信号也可能因到期或被较新相反信号取代而以 `expired/invalidated` 返回。
-- Reassess persist 与 lazy backfill 使用同一历史生命周期：`created_at` 锚定来源报告时间，`expires_at` 从报告时间、horizon、market 及持久化的 `market_phase_summary` 计算。阶段摘要只保留 `phase/session_date/minutes_to_open/minutes_to_close`；不会用保存当天或实时行情重新赋予有效期。
-- 如果来源报告的创建时间没有时区信息，系统会将它视为服务器本地时间，按报告生成当日的夏令时规则换算为 UTC。
-- 同 profile 相反信号的失效顺序同样按历史信号不可变的 `created_at` 判断，expired refresh 的 `updated_at` 不改变历史优先级。保存旧报告不得淘汰较新的相反信号；仍在有效期内但已被较新相反信号取代的历史 item 会以 `invalidated` 返回，且 API 返回失效处理后的最终数据库状态。
-- `created` item 写入 `source_type=analysis`、原 `source_report_id`、`source_agent=decision_profile_reassess`、`trigger_source=web:decision_profile_reassess` 和正式 `decision_profile`；metadata 保存 `profile_source=user_selected`、`profile_policy_version`、`signal_generation_version`、`scoring_version`、`scoring_breakdown`、`data_quality_level` 和完整 `guardrail_result`。
-- `existing` item 原样保留最初的 source fields 和 metadata。例如普通分析已经自动生成同 identity 的 `balanced/auto_default` 信号时，用户再次确认 balanced reassess 会返回该记录，不覆盖为 `user_selected`，也不会声称新建成功。终态 existing 不会重新激活。
-- `refreshed` item 保留不可变的原始创建 provenance（`source_type`、`source_report_id`、`source_agent`、`trigger_source`、`created_at` 等），并沿用 #1756 repository 的两个既有子语义：expired refresh 会更新允许变化的决策字段、有效期和本次 reassess audit metadata；active relaxed dimension-fill 只补齐缺失的 horizon/market phase，保留原 metadata。客户端必须以后端返回 item 为准，不能仅凭 `refreshed` 推断 metadata 已被替换。
-- `guardrail_result` 是机器审计数据，记录 `raw_action`、`final_action`、`passed`、`violations`、`adjustments`、`adjusted`；`warnings` 是用户可读摘要。测试和客户端逻辑应优先依赖 warning 的稳定 `code`，`message` 只用于首版展示。
-- `MIN_ACTIONABLE_CONFIDENCE = 0.5`。所有 `buy/add` 还必须具备 horizon、invalidation 或 stop loss、合法价格关系，且 data quality 不能是 `poor/unknown`；aggressive `buy/add` 额外要求明确 invalidation，且不接受 `long` horizon。
-- 缺失置信度/invalidation 或数据质量不足时，可审计地降级为 `watch`，并记录 `passed=true, adjusted=true`。价格关系互相矛盾时无法在不改写历史快照语义的前提下保存有效计划，因此记录 `passed=false`。
-- Preview-only 的 `passed=false` 仍以 HTTP 200 展示，UI 必须突出 `blocked_reason`。Persist 重算得到 `passed=false` 时返回 HTTP 400 `guardrail_blocked`，包含 `blocked_reason` 和结构化 `warnings`，不写库，也不返回 `created=true`。
-- 每次 persist 重算都必须先满足 `guardrail_result.passed=true` 才能进入写入链；`created/refreshed` 的 `item.action` 等于本次 `guardrail_result.final_action`。`existing` 返回原记录及其原始 metadata，不伪造本次 guardrail audit。
-- 默认分析和 lazy backfill 仍只自动生成 `balanced`；用户可显式选择并确认保存 balanced、conservative 或 aggressive，其中 conservative/aggressive 不会自动生成。
-- aggressive 不是模型采样温度语义，也不会自动生成三套 profile 信号。
+- `source_report_id`가 유일한 사실 출처이며, 재평가는 해당 영속화된 이력 리포트 스냅샷만 읽습니다.
+- Request는 `source_report_id`, `decision_profile`, `persist`만 허용합니다. `signal_id`는 지원하지 않으며, 클라이언트가 제출한 `action`, `score`, `confidence`, `horizon`, `invalidation`, `stop_loss`, `target_price`, `metadata`, `scoring_breakdown` 또는 `guardrail_result` 등 권위 필드도 받지 않습니다. 추가 필드는 조용히 무시되지 않고 HTTP 422를 반환합니다.
+- 재평가는 실시간 시세를 조용히 가져오지 않으며, 현재 시장 데이터로 이력 스냅샷을 보완하지도 않습니다.
+- 출처 리포트 내용 검증은 preview/persist에서 동일합니다: `source_report_id`가 없거나 잘못되면 HTTP 422를, 리포트가 존재하지 않으면 HTTP 404 `source_report_not_found`를, 개별 종목 리포트가 아니면 HTTP 400 `unsupported_report_type`을, 영속화된 스냅샷이 의사결정 신호를 생성하기에 부족하면 HTTP 400 `unsupported_report_snapshot`을 반환합니다. Persist는 추가로 출처 리포트에 유효한 `created_at`이 있어야 하며, 그렇지 않으면 HTTP 400 `unsupported_report_snapshot`을 반환하고 DB에 쓰지 않습니다. preview는 이 저장 생명 주기 필드에 의존하지 않습니다.
+- data quality는 `high`, `medium`, `low`, `poor`, `unknown`으로 정규화되며, guardrail은 정규화된 등급만 사용합니다.
+- Preview가 성공하면 `preview`, `item=null`, `created=false`를 반환합니다. DB에 쓰지 않으며 목록, latest 또는 타임라인에도 들어가지 않습니다.
+- Persist가 성공하면 `preview=null`, 백엔드 권위 `item` 및 `persist_status`를 반환합니다. `persist_status=created`는 새로 생성됨을, `existing`은 같은 필드화 identity의 기록이 이미 존재하며 다시 쓰이지 않았음을, `refreshed`는 기존 expired refresh / dimension-fill 의미에 따라 기록을 재사용하고 갱신했음을 의미합니다. 호환 필드 `created`는 `created`일 때만 `true`입니다. `persist_status`는 이번 쓰기의 disposition만 설명하며, `item.status`가 반드시 active임을 의미하지 않습니다. 새로 생성된 이력 신호도 만료되었거나 더 새로운 반대 신호에 의해 대체되어 `expired/invalidated`로 반환될 수 있습니다.
+- Reassess persist와 lazy backfill은 같은 이력 생명 주기를 사용합니다: `created_at`은 출처 리포트 시간에 고정되며, `expires_at`은 리포트 시간, horizon, market 및 영속화된 `market_phase_summary`로부터 계산됩니다. 단계 요약은 `phase/session_date/minutes_to_open/minutes_to_close`만 유지하며, 저장 당일이나 실시간 시세로 유효 기간을 다시 부여하지 않습니다.
+- 출처 리포트의 생성 시간에 시간대 정보가 없으면, 시스템은 이를 서버 로컬 시간으로 간주하고 리포트 생성 당일의 서머타임 규칙에 따라 UTC로 환산합니다.
+- 같은 profile의 반대 신호 무효화 순서도 이력 신호의 변경 불가능한 `created_at`으로 판단하며, expired refresh의 `updated_at`은 이력 우선순위를 바꾸지 않습니다. 오래된 리포트를 저장해도 더 새로운 반대 신호를 밀어내서는 안 됩니다. 아직 유효 기간 내이지만 더 새로운 반대 신호에 의해 대체된 이력 item은 `invalidated`로 반환되며, API는 무효화 처리 후의 최종 데이터베이스 상태를 반환합니다.
+- `created` item은 `source_type=analysis`, 원래의 `source_report_id`, `source_agent=decision_profile_reassess`, `trigger_source=web:decision_profile_reassess` 및 정식 `decision_profile`을 기록하며, metadata에는 `profile_source=user_selected`, `profile_policy_version`, `signal_generation_version`, `scoring_version`, `scoring_breakdown`, `data_quality_level` 및 전체 `guardrail_result`를 저장합니다.
+- `existing` item은 최초의 source fields와 metadata를 그대로 유지합니다. 예를 들어 일반 분석이 이미 같은 identity의 `balanced/auto_default` 신호를 자동 생성했다면, 사용자가 다시 balanced reassess를 확인할 때 해당 기록을 반환하며, `user_selected`로 덮어쓰지 않고 새로 생성에 성공했다고 주장하지도 않습니다. 종료 상태의 existing은 다시 활성화되지 않습니다.
+- `refreshed` item은 변경 불가능한 원래 생성 provenance(`source_type`, `source_report_id`, `source_agent`, `trigger_source`, `created_at` 등)를 유지하며, #1756 repository의 두 가지 기존 하위 의미를 따릅니다: expired refresh는 변경이 허용된 의사결정 필드, 유효 기간 및 이번 reassess audit metadata를 업데이트하고, active relaxed dimension-fill은 누락된 horizon/market phase만 보완하며 원래 metadata를 유지합니다. 클라이언트는 백엔드가 반환한 item을 기준으로 해야 하며, `refreshed`만으로 metadata가 교체되었다고 추론해서는 안 됩니다.
+- `guardrail_result`는 기계 감사 데이터로 `raw_action`, `final_action`, `passed`, `violations`, `adjustments`, `adjusted`를 기록합니다. `warnings`는 사용자가 읽을 수 있는 요약입니다. 테스트와 클라이언트 로직은 warning의 안정적인 `code`에 우선 의존해야 하며, `message`는 첫 버전 표시용으로만 사용합니다.
+- `MIN_ACTIONABLE_CONFIDENCE = 0.5`. 모든 `buy/add`는 추가로 horizon, invalidation 또는 stop loss, 유효한 가격 관계를 갖춰야 하며, data quality가 `poor/unknown`이어서는 안 됩니다. aggressive `buy/add`는 추가로 명확한 invalidation을 요구하며, `long` horizon을 허용하지 않습니다.
+- 신뢰도/invalidation이 없거나 데이터 품질이 부족하면 감사 가능하게 `watch`로 강등하고 `passed=true, adjusted=true`를 기록합니다. 가격 관계가 서로 모순되면 이력 스냅샷 의미를 다시 쓰지 않고는 유효한 계획을 저장할 수 없으므로 `passed=false`를 기록합니다.
+- Preview-only의 `passed=false`는 여전히 HTTP 200으로 표시되며, UI는 `blocked_reason`을 강조해야 합니다. Persist 재계산 결과가 `passed=false`이면 HTTP 400 `guardrail_blocked`를 반환하며, `blocked_reason`과 구조화된 `warnings`를 포함하고 DB에 쓰지 않으며 `created=true`도 반환하지 않습니다.
+- 각 persist 재계산은 먼저 `guardrail_result.passed=true`를 만족해야 쓰기 경로에 들어갈 수 있습니다. `created/refreshed`의 `item.action`은 이번 `guardrail_result.final_action`과 같습니다. `existing`은 원래 기록과 원래 metadata를 반환하며, 이번 guardrail audit을 위조하지 않습니다.
+- 기본 분석과 lazy backfill은 여전히 `balanced`만 자동 생성합니다. 사용자는 balanced, conservative 또는 aggressive를 명시적으로 선택하고 확인하여 저장할 수 있으며, 이 중 conservative/aggressive는 자동 생성되지 않습니다.
+- aggressive는 모델 샘플링 온도 의미가 아니며, 세 가지 profile 신호를 자동으로 생성하지도 않습니다.
 
-## Web 展示
+## Web 표시
 
-Web 入口位于 `/decision-signals`：
+Web 진입점은 `/decision-signals`에 있습니다:
 
-- 默认查询 `status=active`。
-- 页面顶部提供页面级“当前股票”主路径，独立于高级列表筛选。用户提交主股票、选择自动补全候选或点击候选 chip 后，latest active 与时间线共用同一个已应用股票上下文；只修改输入草稿不会触发 latest 或时间线查询。
-- 当前股票候选优先展示最近分析过的股票；如果没有历史候选，或历史候选加载失败，则降级展示股票索引中 active 且 popularity 较高的热门股票。候选只作为手动点击入口，页面加载时不会自动提交查询；历史和股票索引都不可用时仅显示无候选降级文案。
-- 当前股票上下文会显示已应用的代码、名称和可推导市场，并提供清空入口。清空会让 latest 与时间线回到引导态，不影响高级列表筛选或列表来源详情抽屉。
-- 支持按市场、股票代码、动作、市场阶段、来源、来源报告 ID 和状态进行高级列表筛选；这些筛选不等同于当前股票上下文，也不会污染 latest active 查询。
-- 单支股票信号时间线复用现有 `GET /api/v1/decision-signals` list API，不新增 timeline endpoint。时间线必须先应用非空当前股票后才会查询；没有当前股票时只显示引导态，不拉取 market-only 或 global timeline。
-- 时间线只支持 `30d`、`90d`、`180d` 三个时间范围，默认 `90d`；每次最多请求 100 条。若返回 `total > items.length`，Web 会显示“仅展示最近 100 条信号，请缩小时间范围”，避免静默展示不完整轨迹。
-- 时间线筛选保留独立的 market、range、status 表单和查询按钮。选择新当前股票时，如果能推导市场，只在这一次初始化时间线 market；用户之后可以手动改 market，查询以按钮提交时的表单快照为准。
-- 时间线 status filter 只支持 `all` 与 `active`：`all` 不传 `status`，`active` 传 `status=active`。P1 不提供 terminal status filter，也不做前端 terminal 过滤。
-- 时间线支持 profile filter，复用 list API 的 server-side `decision_profile` 查询；`unknown` 只用于筛选和展示 legacy `NULL` 行。普通高级列表不新增 profile filter。
-- 信号表现统计保持全局已复盘 outcome 口径，不等于当前可见信号数量，也不随当前股票或高级列表筛选变化；当已复盘样本数为 0 时，Web 显示零样本空状态而不是一组 `0/-` 指标。
-- Web 展示优先读取正式 `decision_profile` 字段，只有字段缺失时才回退 legacy metadata；历史缺失或非法 profile 的信号显示为 `unknown`，不会误标为 `balanced`。
-- market filter 在 API / 服务层与 Web 前端均已支持 `cn/hk/us/jp/kr/tw`；`jp/kr/tw` 的前端本地化标签均已补齐，`tw` 信号可经 API 正常写入、按 `market=tw` 查询，并可在 Web DecisionSignal 页面通过市场筛选项选择台股（tw）；告警（大盘红绿灯）市场支持 `cn/hk/us/jp/kr`。
-- 详情抽屉展示动作、状态、评分、置信度、周期、计划质量、市场阶段、价格计划、风险、观察条件、证据、数据质量和 metadata。
-- 详情抽屉或已有来源报告 ID 的页面上下文可以发起 reassess preview；没有可用来源报告 ID 时入口禁用。Preview 本身不加入列表、latest 或时间线；通过 guardrail 后可由用户二次确认保存。保存会重新请求 `persist=true`，成功后只使用响应中的后端 `item`；`created`、`existing`、`refreshed` 使用不同反馈，existing 不会被描述为新建，终态 existing 不会被乐观注入 active latest/时间线，created/refreshed 才按返回状态更新并刷新相关视图。Web 不会把 preview 拼成本地信号。
-- 保存时的 guardrail 调整 warning 会保留显示。如果 persist 重算被 guardrail 阻断，Web 会显示 `blocked_reason` 和结构化 warning，保留 preview 供用户理解，且不会把失败结果加入时间线。
-- 首页分析表单不提供 `decision_profile`；默认自动生成路径仍只使用 `balanced`。
-- Web 只能把信号标记为 `closed`、`invalidated` 或 `archived`，不提供 terminal 状态恢复为 active。
-- 历史报告详情不再内嵌展示报告绑定的 `source_type=analysis` 信号，也不会因打开报告详情触发 `source_report_id` 信号查询；需要查看报告来源信号时统一进入 `/decision-signals` 页面按来源报告 ID 精确筛选，或打开 `/decision-signals?sourceReportId=<recordId>` deep link。该筛选和 deep link 都会使用 `source_type=analysis + source_report_id` 的精确查询，以保留旧报告的 best-effort 懒回填入口。
-- 持仓页异步查询每个唯一持仓的 latest active 信号，单只查询失败只显示降级提示，不阻断组合快照或其他持仓信号。
+- 기본적으로 `status=active`를 조회합니다.
+- 페이지 상단에 페이지 수준의 "현재 종목" 주 경로를 제공하며, 고급 목록 필터와는 독립적입니다. 사용자가 주 종목을 제출하거나 자동 완성 후보를 선택하거나 후보 chip을 클릭하면, latest active와 타임라인은 같은 적용된 종목 컨텍스트를 공유합니다. 입력 초안만 수정해서는 latest나 타임라인 조회가 트리거되지 않습니다.
+- 현재 종목 후보는 최근 분석한 종목을 우선 표시합니다. 이력 후보가 없거나 이력 후보 로드에 실패하면, 종목 인덱스에서 active이면서 popularity가 높은 인기 종목으로 강등하여 표시합니다. 후보는 수동 클릭 진입점일 뿐이며, 페이지 로드 시 자동으로 조회를 제출하지 않습니다. 이력과 종목 인덱스를 모두 사용할 수 없으면 후보 없음 강등 문구만 표시합니다.
+- 현재 종목 컨텍스트는 적용된 코드, 이름 및 추론 가능한 시장을 표시하고 지우기 진입점을 제공합니다. 지우면 latest와 타임라인이 안내 상태로 돌아가며, 고급 목록 필터나 목록 출처 상세 드로어에는 영향을 주지 않습니다.
+- 시장, 종목 코드, 액션, 시장 단계, 출처, 출처 리포트 ID 및 상태로 고급 목록 필터링을 지원합니다. 이 필터들은 현재 종목 컨텍스트와 같지 않으며, latest active 조회에도 영향을 주지 않습니다.
+- 단일 종목 신호 타임라인은 기존 `GET /api/v1/decision-signals` list API를 재사용하며, timeline endpoint를 추가하지 않습니다. 타임라인은 비어 있지 않은 현재 종목이 먼저 적용된 뒤에만 조회하며, 현재 종목이 없으면 안내 상태만 표시하고 market-only나 global timeline을 가져오지 않습니다.
+- 타임라인은 `30d`, `90d`, `180d` 세 가지 시간 범위만 지원하며 기본값은 `90d`이고, 매번 최대 100건을 요청합니다. `total > items.length`가 반환되면 Web은 "최근 100건의 신호만 표시됩니다. 시간 범위를 좁혀 주세요"를 표시하여 불완전한 궤적을 조용히 표시하지 않도록 합니다.
+- 타임라인 필터는 독립된 market, range, status 양식과 조회 버튼을 유지합니다. 새 현재 종목을 선택할 때 시장을 추론할 수 있으면 이번 초기화에서만 타임라인 market을 설정합니다. 사용자는 이후 market을 수동으로 바꿀 수 있으며, 조회는 버튼으로 제출할 때의 양식 스냅샷을 기준으로 합니다.
+- 타임라인 status filter는 `all`과 `active`만 지원합니다: `all`은 `status`를 전달하지 않고, `active`는 `status=active`를 전달합니다. P1은 terminal status filter를 제공하지 않으며, 프런트엔드 terminal 필터링도 하지 않습니다.
+- 타임라인은 profile filter를 지원하며, list API의 server-side `decision_profile` 조회를 재사용합니다. `unknown`은 legacy `NULL` 행을 필터링하고 표시하는 데만 사용됩니다. 일반 고급 목록에는 profile filter를 추가하지 않습니다.
+- 신호 성과 통계는 전역의 이미 리뷰된 outcome 기준을 유지하며, 현재 보이는 신호 수와 같지 않고 현재 종목이나 고급 목록 필터에 따라 변하지도 않습니다. 리뷰된 샘플 수가 0이면 Web은 `0/-` 지표 묶음 대신 샘플 0건 빈 상태를 표시합니다.
+- Web 표시는 정식 `decision_profile` 필드를 우선 읽으며, 필드가 없을 때만 legacy metadata로 폴백합니다. 과거에 profile이 없거나 잘못된 신호는 `unknown`으로 표시되며, `balanced`로 잘못 표시되지 않습니다.
+- market filter는 API / 서비스 계층과 Web 프런트엔드 모두에서 `cn/hk/us/jp/kr/tw`를 지원합니다. `jp/kr/tw`의 프런트엔드 현지화 라벨은 모두 보완되었으며, `tw` 신호는 API로 정상 기록되고 `market=tw`로 조회할 수 있으며, Web DecisionSignal 페이지에서 시장 필터 항목으로 대만 주식(tw)을 선택할 수 있습니다. 경보(시장 지수 신호등) 시장은 `cn/hk/us/jp/kr`을 지원합니다.
+- 상세 드로어는 액션, 상태, 점수, 신뢰도, 기간, 계획 품질, 시장 단계, 가격 계획, 위험, 관찰 조건, 증거, 데이터 품질 및 metadata를 표시합니다.
+- 상세 드로어 또는 출처 리포트 ID가 있는 페이지 컨텍스트에서 reassess preview를 시작할 수 있으며, 사용 가능한 출처 리포트 ID가 없으면 진입점이 비활성화됩니다. Preview 자체는 목록, latest 또는 타임라인에 추가되지 않으며, guardrail을 통과하면 사용자가 2차 확인 후 저장할 수 있습니다. 저장 시 `persist=true`를 다시 요청하고, 성공 후에는 응답의 백엔드 `item`만 사용합니다. `created`, `existing`, `refreshed`는 서로 다른 피드백을 사용하며, existing은 새로 생성된 것으로 설명되지 않고, 종료 상태의 existing은 active latest/타임라인에 낙관적으로 주입되지 않으며, created/refreshed만 반환된 상태에 따라 업데이트되고 관련 뷰를 새로 고칩니다. Web은 preview를 로컬 신호로 조합하지 않습니다.
+- 저장 시의 guardrail 조정 warning은 계속 표시됩니다. persist 재계산이 guardrail에 의해 차단되면 Web은 `blocked_reason`과 구조화된 warning을 표시하고, 사용자가 이해할 수 있도록 preview를 유지하며, 실패 결과를 타임라인에 추가하지 않습니다.
+- 홈 화면 분석 양식은 `decision_profile`을 제공하지 않으며, 기본 자동 생성 경로는 여전히 `balanced`만 사용합니다.
+- Web은 신호를 `closed`, `invalidated` 또는 `archived`로만 표시할 수 있으며, terminal 상태를 active로 복원하는 기능은 제공하지 않습니다.
+- 이력 리포트 상세는 더 이상 리포트에 바인딩된 `source_type=analysis` 신호를 내장 표시하지 않으며, 리포트 상세를 연다고 해서 `source_report_id` 신호 조회가 트리거되지도 않습니다. 리포트 출처 신호를 보려면 `/decision-signals` 페이지에서 출처 리포트 ID로 정확히 필터링하거나, `/decision-signals?sourceReportId=<recordId>` deep link를 엽니다. 이 필터와 deep link는 모두 `source_type=analysis + source_report_id` 정확 조회를 사용하여, 오래된 리포트의 best-effort 지연 백필 진입점을 유지합니다.
+- 보유 포지션 페이지는 각 고유 보유 포지션의 latest active 신호를 비동기로 조회하며, 단일 조회가 실패하면 강등 안내만 표시하고 포트폴리오 스냅샷이나 다른 보유 포지션 신호를 막지 않습니다.
 
-所有用户可见枚举必须使用 i18n 标签；技术 ID、股票代码、API 字段名、env key、URL 示例可以保留英文。
+사용자에게 보이는 모든 열거형은 i18n 라벨을 사용해야 합니다. 기술 ID, 종목 코드, API 필드명, env key, URL 예시는 영어로 유지할 수 있습니다.
 
 ## Decision profile identity
 
-#1756 后 `decision_profile` 是 `decision_signals` 的正式 nullable 字段，同时 metadata 保留兼容字段：
+#1756 이후 `decision_profile`은 `decision_signals`의 정식 nullable 필드이며, metadata에는 호환 필드가 함께 유지됩니다:
 
 - `decision_profile=balanced`
-- `profile_source=auto_default`：普通新分析生成路径。
-- `profile_source=backfill_defaulted`：历史报告 lazy backfill 路径。
+- `profile_source=auto_default`: 일반 신규 분석 생성 경로.
+- `profile_source=backfill_defaulted`: 이력 리포트 lazy backfill 경로.
 - `profile_policy_version=decision-profile-v1`
 - `signal_generation_version=legacy-report-extractor-v1`
 - `decision_signal_metadata_version=decision-signal-metadata-v1`
 
-- 新写入时，顶层合法 `decision_profile` 优先；顶层显式 `null`、空值或非法值直接拒绝。顶层缺失时才 fallback 合法 `metadata.decision_profile`；二者都缺失或 metadata profile 非法时默认写入 `balanced`。
-- 新写入会同步 `metadata.decision_profile` 为正式字段值，避免双源冲突；metadata 省略或显式 `null` 均按无 metadata 处理，object 会浅复制，非 object 会被拒绝。
-- PATCH metadata 省略时保留原值，显式 `null` 时清空为 SQL `NULL`，object 时整包替换。正式 profile 非 `NULL` 时会覆盖 metadata 中的冲突值；正式 profile 为 legacy `NULL` 时会移除请求 object 中的 profile key，且不会提升正式字段。
-- 自动失效写入同样遵循正式字段权威语义：正式 profile 非 `NULL` 时同步 metadata profile；legacy `NULL` 时只追加失效信息，保留原 legacy metadata，不注入或删除 profile。
-- Legacy / unknown 只用数据库 `NULL` 表示。普通自动生成与 lazy backfill 不写入 `scoring_version` 或 `scoring_breakdown`；只有用户显式发起的 reassess 路径根据 profile policy 生成并审计这些字段。这不代表自动生成三套 profile，也不包含 #1758 的 profile-aware outcome calibration。
-- Lazy backfill 语义：省略 profile 保留旧的 `source_type=analysis + source_report_id` 懒回填；`decision_profile=balanced` 可生成 balanced 回填；`decision_profile=unknown`、`conservative`、`aggressive` 不自动创建行。回填与 reassess persist 共享来源报告时间、历史 TTL 和 superseded 判断，不存在第二套历史生命周期。
+- 새로 기록할 때는 최상위의 유효한 `decision_profile`이 우선합니다. 최상위의 명시적 `null`, 빈 값 또는 잘못된 값은 바로 거부됩니다. 최상위 값이 없을 때만 유효한 `metadata.decision_profile`로 fallback하며, 둘 다 없거나 metadata profile이 잘못되었으면 기본적으로 `balanced`를 기록합니다.
+- 새로 기록할 때 `metadata.decision_profile`을 정식 필드 값과 동기화하여 이중 출처 충돌을 방지합니다. metadata를 생략하거나 명시적 `null`로 전달하면 metadata 없음으로 처리하며, object는 얕은 복사되고 object가 아니면 거부됩니다.
+- PATCH metadata를 생략하면 원래 값을 유지하고, 명시적 `null`이면 SQL `NULL`로 비우며, object이면 통째로 교체합니다. 정식 profile이 `NULL`이 아니면 metadata의 충돌 값을 덮어쓰며, 정식 profile이 legacy `NULL`이면 요청 object에서 profile key를 제거하고 정식 필드로 승격하지 않습니다.
+- 자동 무효화 기록도 정식 필드 권위 의미를 따릅니다: 정식 profile이 `NULL`이 아니면 metadata profile을 동기화하고, legacy `NULL`이면 무효화 정보만 추가하며 원래 legacy metadata를 유지하고 profile을 주입하거나 삭제하지 않습니다.
+- Legacy / unknown은 데이터베이스 `NULL`로만 표현합니다. 일반 자동 생성과 lazy backfill은 `scoring_version`이나 `scoring_breakdown`을 기록하지 않으며, 사용자가 명시적으로 시작한 reassess 경로만 profile policy에 따라 이 필드들을 생성하고 감사합니다. 이는 세 가지 profile을 자동 생성한다는 뜻이 아니며, #1758의 profile-aware outcome calibration도 포함하지 않습니다.
+- Lazy backfill 의미: profile을 생략하면 기존의 `source_type=analysis + source_report_id` 지연 백필을 유지합니다. `decision_profile=balanced`는 balanced 백필을 생성할 수 있으며, `decision_profile=unknown`, `conservative`, `aggressive`는 자동으로 행을 만들지 않습니다. 백필과 reassess persist는 출처 리포트 시간, 이력 TTL 및 superseded 판단을 공유하며, 두 번째 이력 생명 주기는 존재하지 않습니다.
 
-## 市场结构 metadata
+## 시장 구조 metadata
 
-普通个股分析和 Agent 个股分析如果携带 `market_structure_context`，自动提取 `DecisionSignal` 时会把以下低敏字段追加到 metadata：
+일반 개별 종목 분석과 Agent 개별 종목 분석에 `market_structure_context`가 포함되어 있으면, `DecisionSignal`을 자동 추출할 때 다음 저민감도 필드를 metadata에 추가합니다:
 
 - `market_structure_version`
 - `market_theme_version`
@@ -202,68 +202,68 @@ Web 入口位于 `/decision-signals`：
 - `stock_role`
 - `market_structure_risk_tags`
 
-这些字段只用于解释信号所处题材背景，不参与 `action`、`score`、`horizon`、同源去重键或生命周期计算。它们也不是题材龙头证明；当 `market_structure_risk_tags` 或缺失证据显示成分股、leader stocks 不完整时，客户端和后验分析应按降级题材证据处理。
+이 필드들은 신호가 놓인 테마 배경을 설명하는 데만 사용되며, `action`, `score`, `horizon`, 동일 출처 중복 제거 키 또는 생명 주기 계산에 관여하지 않습니다. 또한 테마 주도주임을 증명하는 것도 아닙니다. `market_structure_risk_tags`나 누락 증거가 구성 종목, leader stocks가 불완전함을 보여 주면, 클라이언트와 사후 분석은 이를 강등된 테마 증거로 처리해야 합니다.
 
-快照字段中的 `provider` / `dataset` 来自市场结构抽取链路元数据，属于运行后持久化证据，不参与 LLM provider/model 路由、`base URL` 解析、`.env` 写回或配置迁移；可核验范围见 `src/schemas/market_structure.py`。
+스냅샷 필드의 `provider` / `dataset`은 시장 구조 추출 경로의 메타데이터에서 나오며, 실행 후 영속화된 증거에 해당합니다. LLM provider/model 라우팅, `base URL` 해석, `.env` 재기록 또는 설정 마이그레이션에 관여하지 않으며, 검증 가능한 범위는 `src/schemas/market_structure.py`를 참고하세요.
 
-## 告警、通知与组合风险
+## 경보, 알림과 포트폴리오 위험
 
-- 股票级真实告警触发会优先关联同标的 latest active 信号，并把低敏 `decision_signal_summary` 写入 `alert_triggers.diagnostics`。
-- 没有 active 信号时，告警 worker 只创建最小 `source_type=alert/action=alert` 信号。
-- 告警信号的 `trace_id=alert-rule-<hash>` 只用于同源重试的 best-effort 去重，不覆盖 active 信号本体。
-- 通知只引用公开摘要字段：`action`、`horizon`、`reason`、`watch_conditions`、`risk_summary`、`source_report_id`。
-- 通知中的 `reason` 在脱敏后完整展示，避免固定字符数在句中截断；`watch_conditions` 和 `risk_summary` 仍保持紧凑摘要上限。
-- 通知不得输出 signal `metadata`、`evidence`、raw diagnostics、webhook URL、token 或 cookie。
-- `GET /api/v1/portfolio/risk` 的 `decision_signal_risk` 只统计当前持仓中的 active `sell/reduce/alert` 信号，查询失败时 fail-open。
+- 종목 수준의 실제 경보 트리거는 같은 종목의 latest active 신호를 우선 연결하고, 저민감도 `decision_signal_summary`를 `alert_triggers.diagnostics`에 기록합니다.
+- active 신호가 없으면 경보 worker는 최소한의 `source_type=alert/action=alert` 신호만 생성합니다.
+- 경보 신호의 `trace_id=alert-rule-<hash>`는 동일 출처 재시도의 best-effort 중복 제거에만 사용되며, active 신호 본체를 덮어쓰지 않습니다.
+- 알림은 공개 요약 필드만 참조합니다: `action`, `horizon`, `reason`, `watch_conditions`, `risk_summary`, `source_report_id`.
+- 알림의 `reason`은 마스킹 후 전체를 표시하여 고정 글자 수로 문장 중간에서 잘리지 않도록 합니다. `watch_conditions`와 `risk_summary`는 여전히 간결한 요약 상한을 유지합니다.
+- 알림은 signal `metadata`, `evidence`, raw diagnostics, webhook URL, token 또는 cookie를 출력해서는 안 됩니다.
+- `GET /api/v1/portfolio/risk`의 `decision_signal_risk`는 현재 보유 포지션의 active `sell/reduce/alert` 신호만 집계하며, 조회 실패 시 fail-open합니다.
 
-更多告警和通知细节见 `docs/alerts.md` 与 `docs/notifications.md`。
+경보와 알림에 대한 자세한 내용은 `docs/alerts.md`와 `docs/notifications.md`를 참고하세요.
 
-## 后验评估与反馈
+## 사후 평가와 피드백
 
-P5 通过 sidecar 表保存用户反馈和后验结果，不扩展 `decision_signals` 主表：
+P5는 sidecar 테이블로 사용자 피드백과 사후 결과를 저장하며, `decision_signals` 주 테이블을 확장하지 않습니다:
 
-- `decision_signal_feedback` 保存每个信号最新的 `useful|not_useful` 反馈、可选原因/备注和来源。
-- `decision_signal_outcomes` 按 `(signal_id, horizon, engine_version)` 幂等保存后验评估结果。
-- 当前 `engine_version=decision-signal-v1`。
-- 后验评估只支持日线可验证的 `1d/3d/5d/10d`；`intraday/swing/long`、非方向动作、缺价和 forward bars 不足会写入 `eval_status=unable` 与明确 `unable_reason`。
-- 评估时冻结 action、market、market_phase、source_type、source_agent、plan_quality、data_quality_level、holding_state 等统计维度，历史统计不依赖后续 live join。
+- `decision_signal_feedback`은 각 신호의 최신 `useful|not_useful` 피드백, 선택적 원인/메모 및 출처를 저장합니다.
+- `decision_signal_outcomes`는 `(signal_id, horizon, engine_version)` 기준으로 사후 평가 결과를 멱등적으로 저장합니다.
+- 현재 `engine_version=decision-signal-v1`입니다.
+- 사후 평가는 일봉으로 검증 가능한 `1d/3d/5d/10d`만 지원합니다. `intraday/swing/long`, 비방향성 액션, 가격 누락 및 forward bars 부족은 `eval_status=unable`과 명확한 `unable_reason`으로 기록됩니다.
+- 평가 시 action, market, market_phase, source_type, source_agent, plan_quality, data_quality_level, holding_state 등 통계 차원을 고정하므로, 이력 통계는 이후의 live join에 의존하지 않습니다.
 
-## 单票复盘摘要（ReviewMemory）
+## 단일 종목 리뷰 요약 (ReviewMemory)
 
-#1903 在 P5 后验数据之上增加只读、低敏的单票复盘摘要，把"已计算但从未被消费"的 outcome/feedback 聚合回 Agent 记忆，形成结果层反馈闭环：
+#1903은 P5 사후 데이터 위에 읽기 전용, 저민감도의 단일 종목 리뷰 요약을 추가하여, "계산은 되었지만 한 번도 소비되지 않은" outcome/feedback을 Agent 메모리로 다시 집계하고 결과 계층의 피드백 루프를 형성합니다:
 
-- 只读接口 `GET /api/v1/decision-signals/stocks/{stock_code}/review`（可选 `horizon=1d/3d/5d/10d` 过滤）返回 `DecisionSignalReviewMemory` 契约：`stock_code`、`scope`、`sample_size`、`completed`、`hit_rate_pct`、`avg_return_pct`、`common_miss_reasons`、`confidence_adjustment`、`notes`；聚合在 `decision_signal_outcome_service.py` / `decision_signal_outcome_repo.py` 完成，不进入 agent 层。
-- 低敏边界：契约只含聚合值与 feedback `reason_code` 标签，不暴露 raw evidence、prompt 文本、诊断信息、持仓或 feedback 备注原文。
-- 保守判定：completed 样本 < 10、unable 率 > 50%、或主导数据质量为 `low/poor` 时，`confidence_adjustment` 固定为 `observe` 且 `notes` 给出原因提示，不产生任何置信度偏移；样本充足时按命中率给出 `upgrade`（≥60%）/`downgrade`（≤40%）/`neutral` 方向建议，仍仅供观察。
-- Agent 消费：`AGENT_MEMORY_ENABLED=true` 时，`AgentMemory.get_decision_signal_review()` 读取该预摘要，`BaseAgent` 以独立的 `[Memory: decision-signal review]` section 注入 prompt（不混入 AnalysisHistory 文本），并附带"仅供观察、不作为买卖强度依据"声明；flag 关闭时全链路行为与此前完全一致。
-- 不改变 DecisionSignal 非交易边界：历史命中率不得变相成为仓位或买卖强度信号。
+- 읽기 전용 인터페이스 `GET /api/v1/decision-signals/stocks/{stock_code}/review`(선택적 `horizon=1d/3d/5d/10d` 필터)는 `DecisionSignalReviewMemory` 계약을 반환합니다: `stock_code`, `scope`, `sample_size`, `completed`, `hit_rate_pct`, `avg_return_pct`, `common_miss_reasons`, `confidence_adjustment`, `notes`. 집계는 `decision_signal_outcome_service.py` / `decision_signal_outcome_repo.py`에서 완료되며, agent 계층으로 들어가지 않습니다.
+- 저민감도 경계: 계약에는 집계 값과 feedback `reason_code` 라벨만 포함되며, raw evidence, prompt 텍스트, 진단 정보, 보유 포지션 또는 feedback 메모 원문은 노출하지 않습니다.
+- 보수적 판정: completed 샘플 < 10, unable 비율 > 50%, 또는 주된 데이터 품질이 `low/poor`이면 `confidence_adjustment`는 `observe`로 고정되고 `notes`가 원인 안내를 제공하며, 어떤 신뢰도 오프셋도 만들지 않습니다. 샘플이 충분하면 적중률에 따라 `upgrade`(≥60%)/`downgrade`(≤40%)/`neutral` 방향 제안을 제공하며, 여전히 관찰용으로만 사용됩니다.
+- Agent 소비: `AGENT_MEMORY_ENABLED=true`일 때 `AgentMemory.get_decision_signal_review()`가 이 사전 요약을 읽고, `BaseAgent`가 독립된 `[Memory: decision-signal review]` section으로 prompt에 주입하며(AnalysisHistory 텍스트와 섞지 않음), "관찰용으로만 제공되며 매수/매도 강도의 근거로 사용하지 않음" 선언을 함께 붙입니다. flag가 꺼져 있으면 전체 경로의 동작은 이전과 완전히 같습니다.
+- DecisionSignal의 비거래 경계는 바뀌지 않습니다: 과거 적중률이 우회적으로 포지션이나 매수/매도 강도 신호가 되어서는 안 됩니다.
 
-## 脱敏与低敏边界
+## 마스킹과 저민감도 경계
 
-信号写入和状态更新使用 `src/utils/sanitize.py` 中的 `sanitize_decision_signal_text()` 与 `sanitize_decision_signal_payload()`：
+신호 기록과 상태 업데이트는 `src/utils/sanitize.py`의 `sanitize_decision_signal_text()`와 `sanitize_decision_signal_payload()`를 사용합니다:
 
-- 文本字段、JSON 字段和展示型短文本写入前会脱敏。
-- 覆盖敏感 key、Bearer、Authorization/Cookie header 或赋值、token-like 字符串、webhook URL、URL userinfo，以及带敏感 query/fragment 参数的 URL。
-- 普通证据 URL 会保留，保证来源可追溯。
-- `trace_id` 是同源去重身份字段；如果包含会被脱敏的 credential，API 会拒绝请求，而不是保存被 redaction 破坏后的身份值。
-- Web 的 JSON 展示只显示后端已脱敏数据，不应重新拼接 raw diagnostics 或配置值。
+- 텍스트 필드, JSON 필드 및 표시용 짧은 텍스트는 기록 전에 마스킹됩니다.
+- 민감한 key, Bearer, Authorization/Cookie header 또는 할당, token 형태의 문자열, webhook URL, URL userinfo, 그리고 민감한 query/fragment 파라미터를 포함한 URL을 커버합니다.
+- 일반 증거 URL은 유지되어 출처를 추적할 수 있습니다.
+- `trace_id`는 동일 출처 중복 제거 식별 필드입니다. 마스킹될 credential이 포함되어 있으면 API는 redaction으로 손상된 식별 값을 저장하는 대신 요청을 거부합니다.
+- Web의 JSON 표시는 백엔드에서 이미 마스킹된 데이터만 표시하며, raw diagnostics나 설정 값을 다시 조합해서는 안 됩니다.
 
-P7 的全局验收是确认信号池、通知摘要和 Web 展示不泄露 token、cookie、webhook URL、API key、邮箱密码等敏感信息。
+P7의 전역 수용 기준은 신호 풀, 알림 요약 및 Web 표시가 token, cookie, webhook URL, API key, 이메일 비밀번호 등 민감한 정보를 누출하지 않음을 확인하는 것입니다.
 
-## 迁移与回滚
+## 마이그레이션과 롤백
 
-#1756 对 SQLite 执行非破坏性 migration。
+#1756은 SQLite에 대해 비파괴적 migration을 실행합니다.
 
-迁移说明：
+마이그레이션 설명:
 
-- 升级后无需新增 `.env`、`.env.example` 或 Web 设置项。
-- Existing SQLite 只在缺列时 `ALTER TABLE ADD COLUMN decision_profile`，不会 drop/rebuild `decision_signals`，也不会删除旧 index。
-- Migration 会幂等创建 profile-aware indexes，并 row-by-row 防御解析 `metadata_json`：仅合法 `metadata.decision_profile` 回填到正式字段；invalid JSON、非 object 或非法 profile 保持 `NULL`。启动日志会记录 backfilled、invalid JSON、non-object、invalid profile 和 skipped existing profile 统计，这些统计只用于诊断，不阻断启动。
-- 旧历史报告不会批量回填。只有显式调用信号列表接口或在 Web AI 建议页按来源报告 ID 触发精确查询 `source_type=analysis + source_report_id` 且无命中时，才会 best-effort 懒回填。
-- 已存在的 `decision_signals`、feedback 和 outcome 数据保持兼容。
+- 업그레이드 후 `.env`, `.env.example` 또는 Web 설정 항목을 추가할 필요가 없습니다.
+- 기존 SQLite는 열이 없을 때만 `ALTER TABLE ADD COLUMN decision_profile`을 실행하며, `decision_signals`를 drop/rebuild하지 않고 이전 index도 삭제하지 않습니다.
+- Migration은 profile-aware indexes를 멱등적으로 생성하고, `metadata_json`을 행 단위로 방어적으로 파싱합니다: 유효한 `metadata.decision_profile`만 정식 필드로 백필하며, invalid JSON, 비 object 또는 잘못된 profile은 `NULL`로 유지합니다. 시작 로그에는 backfilled, invalid JSON, non-object, invalid profile 및 skipped existing profile 통계가 기록되며, 이 통계는 진단용일 뿐 시작을 막지 않습니다.
+- 오래된 이력 리포트는 일괄 백필되지 않습니다. 신호 목록 인터페이스를 명시적으로 호출하거나 Web AI 제안 페이지에서 출처 리포트 ID로 정확 조회 `source_type=analysis + source_report_id`를 트리거했는데 적중이 없을 때만 best-effort 지연 백필이 수행됩니다.
+- 기존 `decision_signals`, feedback 및 outcome 데이터는 호환성을 유지합니다.
 
-回滚说明：
+롤백 설명:
 
-- 当前没有 `DECISION_SIGNAL_*` 开关；关闭信号提取/写入的回滚方式是 revert 相关代码。
-- 回滚后，普通报告保存、告警触发、通知发送和组合风险主流程仍按既有路径运行。
-- 回滚不会自动删除历史 `decision_signals`、`decision_signal_feedback` 或 `decision_signal_outcomes` 数据；如需清理，应由维护者单独制定数据清理策略。
+- 현재 `DECISION_SIGNAL_*` 스위치는 없습니다. 신호 추출/기록을 끄는 롤백 방법은 관련 코드를 revert하는 것입니다.
+- 롤백 후에도 일반 리포트 저장, 경보 트리거, 알림 발송 및 포트폴리오 위험 주 흐름은 기존 경로대로 실행됩니다.
+- 롤백은 이력 `decision_signals`, `decision_signal_feedback` 또는 `decision_signal_outcomes` 데이터를 자동으로 삭제하지 않습니다. 정리가 필요하면 유지 관리자가 별도로 데이터 정리 전략을 수립해야 합니다.

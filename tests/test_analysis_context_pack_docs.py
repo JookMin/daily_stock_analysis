@@ -24,25 +24,25 @@ def test_analysis_context_pack_doc_has_required_sections() -> None:
     doc = _read_doc()
 
     for heading in (
-        "## 术语与边界",
-        "## P0 范围与非目标",
-        "## P1 内部契约",
-        "## P2 Builder 契约",
+        "## 용어와 경계",
+        "## P0 범위와 비목표",
+        "## P1 내부 계약",
+        "## P2 Builder 계약",
         "## P3 Runtime Consumption",
-        "## P4 历史记录、任务状态与 Web 可见性",
-        "## P5 数据质量评分与 Prompt 数据限制",
-        "## P6 文档、迁移与回滚",
-        "## 字段质量状态",
-        "## 现有状态映射",
-        "## 七路径盘点",
-        "## 源码锚点",
-        "## 兼容与安全边界",
+        "## P4 이력 레코드, 작업 상태 및 Web 가시성",
+        "## P5 데이터 품질 스코어링과 Prompt 데이터 제한",
+        "## P6 문서, 마이그레이션 및 롤백",
+        "## 필드 품질 상태",
+        "## 기존 상태 매핑",
+        "## 일곱 경로 점검",
+        "## 소스 코드 앵커",
+        "## 호환성과 보안 경계",
     ):
         assert heading in doc
 
 
 def test_analysis_context_pack_doc_disambiguates_context_surfaces() -> None:
-    section = _section(_read_doc(), "术语与边界")
+    section = _section(_read_doc(), "용어와 경계")
 
     for token in (
         "`storage.get_analysis_context()`",
@@ -57,7 +57,7 @@ def test_analysis_context_pack_doc_disambiguates_context_surfaces() -> None:
 
 
 def test_analysis_context_pack_doc_defines_p0_quality_states() -> None:
-    section = _section(_read_doc(), "字段质量状态")
+    section = _section(_read_doc(), "필드 품질 상태")
 
     for state in (
         "`available`",
@@ -70,34 +70,34 @@ def test_analysis_context_pack_doc_defines_p0_quality_states() -> None:
         "`fetch_failed`",
     ):
         assert state in section
-    assert "P0 先固定七词" in section
-    assert "P5 在同一 1.0 umbrella 内追加 `fetch_failed`" in section
+    assert "P0에서 먼저 일곱 개 용어로 고정" in section
+    assert "P5에서 같은 1.0 umbrella 안에 `fetch_failed`가 추가" in section
 
 
 def test_analysis_context_pack_doc_covers_seven_paths() -> None:
-    section = _section(_read_doc(), "七路径盘点")
+    section = _section(_read_doc(), "일곱 경로 점검")
 
     for heading in (
-        "### 普通分析",
+        "### 일반 분석",
         "### Agent",
-        "### 告警",
-        "### 持仓",
-        "### 回测",
-        "### 历史",
-        "### 通知",
+        "### 알림",
+        "### 보유 포지션",
+        "### 백테스트",
+        "### 이력",
+        "### 통지",
     ):
         assert heading in section
 
 
 def test_analysis_context_pack_doc_records_agent_context_visibility() -> None:
-    section = _section(_read_doc(), "七路径盘点")
+    section = _section(_read_doc(), "일곱 경로 점검")
 
     for token in (
         "`initial_context`",
         "`fundamental_context`",
-        "不显式注入 `fundamental_context` 或 `trend_result`",
+        "`fundamental_context`나 `trend_result`는 명시적으로 주입하지 않습니다",
         "pre-fetched data",
-        "不预注入 `fundamental_context`",
+        "`fundamental_context`를 미리 주입하지 않습니다",
     ):
         assert token in section
 
@@ -106,26 +106,26 @@ def test_analysis_context_pack_doc_records_non_goals_and_safety_boundaries() -> 
     doc = _read_doc()
 
     for token in (
-        "P1 已新增 `AnalysisContextPack` 内部 schema",
-        "不新增 builder",
-        "不接入 runtime",
-        "不公开完整 pack",
-        "不 pack 化 `market_review`",
+        "P1에서 `AnalysisContextPack` 내부 schema가 추가되었지만",
+        "builder를 추가하지 않",
+        "runtime에 연결하지 않",
+        "전체 pack을 공개하지 않",
+        "`market_review`, `market_light` 또는 시장 지수 신호등 주제 스냅샷을 pack화하지 않습니다",
         "`market_light`",
-        "P5 已在同一 1.0 umbrella 内追加该状态",
+        "P5에서 같은 1.0 umbrella 안에 이 상태를 추가",
         "`analysis_history.context_snapshot.enhanced_context.date`",
-        "完整 pack 不默认公开",
+        "전체 pack은 기본적으로 이력, API, Web 또는 통지에 공개되지 않습니다",
         "API key",
         "token",
         "cookie",
-        "完整 webhook URL",
-        "邮箱密码",
+        "전체 webhook URL",
+        "이메일 비밀번호",
     ):
         assert token in doc
 
 
 def test_analysis_context_pack_doc_defines_p1_schema_contract() -> None:
-    section = _section(_read_doc(), "P1 内部契约")
+    section = _section(_read_doc(), "P1 내부 계약")
 
     for token in (
         "`src/schemas/analysis_context_pack.py`",
@@ -142,7 +142,7 @@ def test_analysis_context_pack_doc_defines_p1_schema_contract() -> None:
 
 
 def test_analysis_context_pack_doc_records_p1_block_catalog() -> None:
-    section = _section(_read_doc(), "P1 内部契约")
+    section = _section(_read_doc(), "P1 내부 계약")
 
     for token in (
         "P1 Block Catalog",
@@ -154,31 +154,31 @@ def test_analysis_context_pack_doc_records_p1_block_catalog() -> None:
         "`portfolio`",
         "`chip` / `capital_flow`",
         "`events` / `market_context`",
-        "不重复新增 `identity` block",
+        "`identity` block을 중복 추가하지도 않습니다",
     ):
         assert token in section
 
 
 def test_analysis_context_pack_doc_records_p1_time_and_status_semantics() -> None:
-    section = _section(_read_doc(), "P1 内部契约")
+    section = _section(_read_doc(), "P1 내부 계약")
 
     for token in (
-        "`AnalysisContextPack.created_at` 使用 `datetime`",
-        "`model_dump(mode=\"json\")` 输出 ISO 8601",
+        "`AnalysisContextPack.created_at`은 `datetime`을 사용",
+        "`model_dump(mode=\"json\")`로 ISO 8601 문자열을 출력",
         "`AnalysisContextItem.timestamp`",
         "`AnalysisContextBlock.timestamp`",
         "Optional[str]",
-        "构造时校验",
+        "생성 시 이 형식을 검증",
         "date-only",
-        "`block.status` 表示整块可用性",
-        "`item.status` 表示字段级质量",
-        "不实现 `item.status` 到 `block.status` 的自动聚合推导",
+        "`block.status`는 블록 전체의 사용 가능성을 나타냅니다",
+        "`item.status`는 필드 단위 품질을 나타냅니다",
+        "`item.status`에서 `block.status`로의 자동 집계 추론을 구현하지 않습니다",
     ):
         assert token in section
 
 
 def test_analysis_context_pack_doc_records_p1_redaction_contract() -> None:
-    section = _section(_read_doc(), "P1 内部契约")
+    section = _section(_read_doc(), "P1 내부 계약")
 
     for token in (
         "`AnalysisContextPack.to_safe_dict()`",
@@ -190,21 +190,21 @@ def test_analysis_context_pack_doc_records_p1_redaction_contract() -> None:
         "`license_key`",
         "[REDACTED]",
         "`data_api`",
-        "不扫描普通字符串值",
-        "不做 URL 正则脱敏",
+        "일반 문자열 값을 스캔하지 않",
+        "URL 정규식 마스킹을 하지 않",
     ):
         assert token in section
 
 
 def test_analysis_context_pack_doc_keeps_later_phases_out_of_p1() -> None:
-    section = _section(_read_doc(), "P1 内部契约")
+    section = _section(_read_doc(), "P1 내부 계약")
 
     for token in (
-        "不填充运行时数据",
-        "不新增 fetcher",
-        "不改变 Prompt",
-        "不写入 history/task/report metadata",
-        "不把完整 pack 暴露到 API、Web、Bot、Desktop 或通知",
+        "런타임 데이터를 채우지 않",
+        "fetcher를 추가하지 않",
+        "Prompt를 바꾸지 않고",
+        "history/task/report metadata에 기록하지 않",
+        "전체 pack을 API, Web, Bot, Desktop 또는 통지에 노출하지도 않습니다",
         "P2 builder",
         "P3 runtime",
     ):
@@ -212,28 +212,28 @@ def test_analysis_context_pack_doc_keeps_later_phases_out_of_p1() -> None:
 
 
 def test_analysis_context_pack_doc_defines_p2_builder_boundaries() -> None:
-    section = _section(_read_doc(), "P2 Builder 契约")
+    section = _section(_read_doc(), "P2 Builder 계약")
 
     for token in (
         "`AnalysisContextBuilder`",
         "assembler",
-        "pipeline 已 fetch",
+        "pipeline이 이미 fetch한",
         "zero-fetch",
         "`PipelineAnalysisArtifacts`",
-        "`code`、`stock_name`、`market`",
+        "`code`, `stock_name`, `market`",
         "`price_stale`",
         "`quote_stale`",
         "`intraday_realtime_overlay`",
         "`fetch_failed`",
         "P3 runtime",
-        "不改变 Prompt",
-        "不写入 history/task/report metadata",
+        "Prompt를 바꾸지 않고",
+        "history/task/report metadata에 기록하지 않",
     ):
         assert token in section
 
 
 def test_analysis_context_pack_docs_record_issue_1386_p3_quality_boundaries() -> None:
-    section = _section(_read_doc(), "P2 Builder 契约")
+    section = _section(_read_doc(), "P2 Builder 계약")
 
     for token in (
         "`fetched_at`",
@@ -242,18 +242,18 @@ def test_analysis_context_pack_docs_record_issue_1386_p3_quality_boundaries() ->
         "`stale_seconds`",
         "`fallback_from`",
         "`STALE > FALLBACK > AVAILABLE`",
-        "builder 只映射上游 artifact，不做质量评分",
-        "`is_partial_bar`、`is_estimated`、`estimated_fields`",
-        "`daily_bars` 不承载 partial/estimated",
+        "builder는 업스트림 artifact를 매핑만 하며 품질 스코어링을 하지 않습니다",
+        "`is_partial_bar`, `is_estimated`, `estimated_fields`",
+        "`daily_bars`는 partial/estimated를 담지 않",
     ):
         assert token in section
 
     full_guide = FULL_GUIDE_PATH.read_text(encoding="utf-8")
     full_guide_en = FULL_GUIDE_EN_PATH.read_text(encoding="utf-8")
-    assert "盘中数据包与实时质量控制（Issue #1386 P3）" in full_guide
-    assert "source` 保留实际成功的数据源 token" in full_guide
-    assert "`AnalysisContextBuilder` 只映射这些上游 artifact" in full_guide
-    assert "daily_bars` block 仍表示 storage 中完整日线窗口" in full_guide
+    assert "장중 데이터 패키지와 실시간 품질 관리(Issue #1386 P3)" in full_guide
+    assert "source`는 실제로 성공한 데이터 소스 token을 유지" in full_guide
+    assert "`AnalysisContextBuilder`는 이런 상위 artifact만 매핑" in full_guide
+    assert "daily_bars` block은 여전히 storage의 완전한 일봉 윈도우를 나타내며" in full_guide
     assert "Intraday Data Packet and Realtime Quality Control (Issue #1386 P3)" in full_guide_en
     assert "source` keeps the actual successful provider token" in full_guide_en
 
@@ -262,25 +262,25 @@ def test_analysis_context_pack_doc_defines_p3_runtime_consumption_boundaries() -
     section = _section(_read_doc(), "P3 Runtime Consumption")
 
     for token in (
-        "`StockAnalysisPipeline` 是 summary 的唯一生产者",
+        "`StockAnalysisPipeline`이 summary의 유일한 생산자",
         "`PipelineAnalysisArtifacts` -> `AnalysisContextBuilder.build()`",
         "`format_analysis_context_pack_prompt_section()`",
         "`analysis_context_pack_summary`",
-        "基础信息 -> #1386 `market_phase_context` 渲染区块 -> `analysis_context_pack_summary`",
-        "`news.content`、`trend_result`、`chip`、`fundamental_context` 等原始 payload",
+        "기본 정보 -> #1386 `market_phase_context` 렌더링 블록 -> `analysis_context_pack_summary`",
+        "`news.content`, `trend_result`, `chip`, `fundamental_context` 등의 원시 payload",
         "`AgentExecutor._build_user_message()`",
         "`AgentOrchestrator._build_context()`",
         "`ctx.meta[\"analysis_context_pack_summary\"]`",
-        "禁止写入 `ctx.data`",
+        "`ctx.data`에 기록하는 것은 금지",
         "`BaseAgent._build_messages()`",
         "`_inject_cached_data()`",
-        "`news` block 为 `missing` 是当前 P3 的预期状态",
+        "`news` block이 `missing`인 것은 현재 P3의 예상 상태",
         "`analysis_history.context_snapshot`",
         "`analysis_context_pack`",
         "`analysis_context_pack_summary`",
-        "Agent 工具级 pack cache 复用",
-        "P4 在此基础上新增低敏 overview",
-        "P5 继续复用 summary 消费路径",
+        "Agent 도구 수준의 pack cache 재사용",
+        "P4는 이를 바탕으로 저민감도 overview를 추가",
+        "P5는 summary 소비 경로를 계속 재사용",
     ):
         assert token in section
 
@@ -288,17 +288,17 @@ def test_analysis_context_pack_doc_defines_p3_runtime_consumption_boundaries() -
 
 
 def test_analysis_context_pack_doc_defines_p4_visibility_contract() -> None:
-    section = _section(_read_doc(), "P4 历史记录、任务状态与 Web 可见性")
+    section = _section(_read_doc(), "P4 이력 레코드, 작업 상태 및 Web 가시성")
 
     for token in (
         "`analysis_context_pack_overview`",
-        "专用 renderer",
+        "전용 renderer",
         "`AnalysisContextPack.to_safe_dict()`",
         "`report.details.analysis_context_pack_overview`",
         "`analysisContextPackOverview`",
         "`GET /api/v1/history/{record_id}`",
-        "同步 `POST /api/v1/analysis/analyze`",
-        "overview 依赖已持久化的 `analysis_history.context_snapshot`",
+        "동기 `POST /api/v1/analysis/analyze`",
+        "overview는 영속화된 `analysis_history.context_snapshot`에 의존",
         "completed `GET /api/v1/analysis/status/{task_id}`",
         "`sanitize_context_snapshot_for_api()`",
         "`extract_analysis_context_pack_overview()`",
@@ -306,25 +306,25 @@ def test_analysis_context_pack_doc_defines_p4_visibility_contract() -> None:
         "`trend_result`",
         "`fundamental_context`",
         "`SAVE_CONTEXT_SNAPSHOT=false`",
-        "不持久化整份 `analysis_history.context_snapshot`",
+        "`analysis_history.context_snapshot` 전체를 영속화하지 않",
         "`market_phase_summary`",
         "`enhanced_context`",
         "`AnalysisContextSummary`",
-        "位置在策略点位和资讯之后、运行诊断之前",
-        "默认折叠",
-        "非零的其他状态计数",
-        "不覆盖 pending/processing TaskPanel",
-        "不改通知摘要",
-        "质量分/等级",
-        "`fetch_failed` 状态",
+        "위치는 전략 가격 포인트와 뉴스 뒤, 실행 진단 앞입니다",
+        "기본적으로 접혀",
+        "0이 아닌 기타 상태 개수",
+        "pending/processing TaskPanel의 AnalysisContextPack 데이터 품질 요약이나 SSE 진행 중 overview 가시성을 다루지 않으며",
+        "통지 요약, Bot/Desktop 전용 표시 또는 `market_review` overview를 바꾸지 않습니다",
+        "품질 점수/등급",
+        "`fetch_failed` 상태",
     ):
         assert token in section
 
-    assert "运行诊断之后、策略点位之前" not in section
+    assert "실행 진단 뒤, 전략 가격 포인트와 뉴스 앞" not in section
 
 
 def test_analysis_context_pack_doc_defines_p5_data_quality_contract() -> None:
-    section = _section(_read_doc(), "P5 数据质量评分与 Prompt 数据限制")
+    section = _section(_read_doc(), "P5 데이터 품질 스코어링과 Prompt 데이터 제한")
 
     for token in (
         "`PACK_VERSION`",
@@ -337,43 +337,43 @@ def test_analysis_context_pack_doc_defines_p5_data_quality_contract() -> None:
         "`quote=25`",
         "`fetch_failed=25`",
         "`Data Limitations`",
-        "`confidence_level` 不得为 `高` / `High`",
+        "`confidence_level`이 `高` / `High`가 되어서는 안 된다",
         "`phase × degraded data`",
         "fail-open",
-        "不替代 P5 的 confidence/safety 规则",
+        "P5의 confidence/safety 규칙을 대체하지 않으며",
         "`analysis_context_pack_overview.data_quality`",
         "`details.context_snapshot`",
-        "不新增 fetcher",
-        "不改变 LLM 输出 JSON schema",
+        "fetcher를 추가하지 않",
+        "LLM 출력 JSON schema를 바꾸지 않으며",
         "`dashboard.phase_decision`",
     ):
         assert token in section
 
 
 def test_analysis_context_pack_doc_defines_p6_migration_and_rollback_contract() -> None:
-    section = _section(_read_doc(), "P6 文档、迁移与回滚")
+    section = _section(_read_doc(), "P6 문서, 마이그레이션 및 롤백")
 
     for token in (
-        "四个数据面",
-        "内部完整 pack",
+        "네 가지 데이터 면",
+        "내부 전체 pack",
         "`analysis_context_pack_summary`",
         "`analysis_context_pack_overview`",
         "`analysis_history.context_snapshot`",
-        "摘要可见性矩阵",
+        "요약 가시성 매트릭스",
         "`SAVE_CONTEXT_SNAPSHOT=true`",
         "`SAVE_CONTEXT_SNAPSHOT=false`",
         "`--no-context-snapshot`",
-        "不持久化整份 `analysis_history.context_snapshot`",
-        "本次历史已持久化 `analysis_history.context_snapshot`",
+        "`analysis_history.context_snapshot` 전체를 영속화하지 않",
+        "이번 이력이 `analysis_history.context_snapshot`을 영속화한",
         "`enhanced_context`",
         "`market_phase_summary`",
         "`diagnostics`",
         "`realtime_quote_raw`",
-        "不影响当次 `AnalysisContextPack` 构建",
-        "不影响内存中的 `result.diagnostic_context_snapshot`",
-        "当前不存在",
-        "运行时 pack 总开关",
-        "发布或代码回滚",
+        "영속화를 꺼도 해당 회차의 `AnalysisContextPack` 구축",
+        "메모리 내 `result.diagnostic_context_snapshot`에는 영향을 주지 않습니다",
+        "현재 존재하지 않음",
+        "런타임 pack 전체 스위치",
+        "릴리스 또는 코드 롤백",
         "secret",
         "token",
         "webhook",
@@ -382,7 +382,7 @@ def test_analysis_context_pack_doc_defines_p6_migration_and_rollback_contract() 
 
 
 def test_analysis_context_pack_doc_maps_existing_status_terms() -> None:
-    section = _section(_read_doc(), "现有状态映射")
+    section = _section(_read_doc(), "기존 상태 매핑")
 
     for token in (
         "`degraded`",
@@ -391,13 +391,13 @@ def test_analysis_context_pack_doc_maps_existing_status_terms() -> None:
         "`data_missing`",
         "`price_stale`",
         "`data_quality=ok/partial/unavailable`",
-        "不映射",
+        "매핑하지 않음",
     ):
         assert token in section
 
 
 def test_analysis_context_pack_doc_lists_source_anchors() -> None:
-    section = _section(_read_doc(), "源码锚点")
+    section = _section(_read_doc(), "소스 코드 앵커")
 
     for path in (
         "src/core/pipeline.py",
@@ -427,9 +427,9 @@ def test_analysis_context_pack_doc_updates_indexes_and_changelog() -> None:
     index_en = (PROJECT_ROOT / "docs" / "INDEX_EN.md").read_text(encoding="utf-8")
     changelog = (PROJECT_ROOT / "docs" / "CHANGELOG.md").read_text(encoding="utf-8")
 
-    assert "[分析上下文包契约、运行态消费与可见性](analysis-context-pack.md)" in index
-    assert "P1/P2 内部契约、P3 Prompt 摘要消费、P4 历史/API/Web 低敏可见性、P5 数据质量评分、P6 迁移回滚" in index
-    assert "#1386 阶段感知分析、迁移与回滚入口" in index
+    assert "[분석 컨텍스트 팩 계약, 런타임 소비 및 가시성](analysis-context-pack.md)" in index
+    assert "P1/P2 내부 계약, P3 Prompt 요약 소비, P4 이력/API/Web 저민감도 가시성, P5 데이터 품질 점수, P6 마이그레이션 롤백" in index
+    assert "#1386 단계 인식 분석, 마이그레이션 및 롤백 진입점" in index
     assert (
         "[Analysis Context Pack Contract, Runtime Consumption, And Visibility](analysis-context-pack.md) "
         "<sub><sub>![P6 Badge](https://img.shields.io/badge/P6-orange?style=flat)</sub></sub> "
@@ -437,16 +437,16 @@ def test_analysis_context_pack_doc_updates_indexes_and_changelog() -> None:
     ) in index_en
     assert "P1/P2 internal contracts, P3 prompt-summary consumption, P4 history/API/Web low-sensitivity visibility, P5 data-quality scoring, and P6 migration/rollback notes" in index_en
     assert "#1386 market-phase analysis, migration, and rollback entry points" in index_en
-    assert "新增 AnalysisContextPack P0 上下文盘点" in changelog
-    assert "新增 AnalysisContextPack P1 内部契约与脱敏序列化测试" in changelog
-    assert "新增 AnalysisContextPack P2 builder" in changelog
-    assert "普通分析与 Agent 运行时 Prompt 接入 AnalysisContextPack 低敏摘要" in changelog
-    assert "AnalysisContextPack P4 低敏 overview 接入历史详情" in changelog
-    assert "AnalysisContextPack P5 增加数据质量评分" in changelog
-    assert "明确 AnalysisContextPack P6 文档、迁移与回滚边界" in changelog
-    assert "#1386 P7 盘前/盘中/盘后分析的入口、迁移、回滚和用户可见说明" in changelog
-    assert "#1386 P5 为个股分析报告新增 `dashboard.phase_decision`" in changelog
-    assert "优化 Web 报告详情页信息层级" in changelog
+    assert "AnalysisContextPack P0 컨텍스트 점검을 추가" in changelog
+    assert "AnalysisContextPack P1 내부 계약과 마스킹 직렬화 테스트를 추가" in changelog
+    assert "AnalysisContextPack P2 builder를 추가" in changelog
+    assert "일반 분석과 Agent 런타임 Prompt에 AnalysisContextPack 저민감도 요약을 연결" in changelog
+    assert "AnalysisContextPack P4 저민감도 overview를 히스토리 상세" in changelog
+    assert "AnalysisContextPack P5에 데이터 품질 점수" in changelog
+    assert "AnalysisContextPack P6 문서, 마이그레이션 및 롤백 경계를 명확히" in changelog
+    assert "#1386 P7 장 시작 전/장중/장 마감 후 분석의 진입점, 마이그레이션, 롤백 및 사용자에게 보이는 설명" in changelog
+    assert "#1386 P5에서 개별 종목 분석 리포트에 `dashboard.phase_decision`" in changelog
+    assert "Web 리포트 상세 페이지의 정보 계층을 최적화" in changelog
 
 
 def test_full_guides_cover_issue_1386_p7_user_migration_closeout() -> None:
@@ -454,27 +454,27 @@ def test_full_guides_cover_issue_1386_p7_user_migration_closeout() -> None:
     guide_en = (PROJECT_ROOT / "docs" / "full-guide_EN.md").read_text(encoding="utf-8")
 
     for token in (
-        "文档、配置与迁移说明（Issue #1386 P7）",
-        "盘前 / 盘中 / 盘后分析",
-        "生成开盘计划和观察条件",
-        "盘中 / 午间 / 临近收盘",
-        "做实时状态判断、风险和机会提醒",
+        "문서, 설정과 마이그레이션 안내(Issue #1386 P7)",
+        "장전 / 장중 / 장 마감 후 분석",
+        "개장 계획과 관찰 조건 생성",
+        "장중 / 점심 휴장 / 장 마감 임박",
+        "실시간 상태 판단, 위험과 기회 알림",
         "`analysis_phase=auto|premarket|intraday|postmarket`",
-        "最终报告阶段仍以 `report.meta.market_phase_summary.phase` 为准",
-        "Web 主分析 / 重新分析 / 持仓手动分析",
-        "当前没有阶段覆盖 selector",
-        "进行中任务面板展示请求阶段",
-        "最终报告页展示最终阶段标签",
-        "Bot / CLI / schedule / 默认 GitHub Actions",
-        "只消费公开 `market_phase_summary` 和低敏 `analysis_context_pack_overview`",
-        "不公开完整 pack、Prompt summary、新闻正文或持仓敏感明细",
-        "旧调用不传 `analysis_phase` 时保持兼容",
-        "回测查询支持 `analysis_phase=premarket|intraday|postmarket|unknown`",
+        "최종 리포트 단계는 여전히 `report.meta.market_phase_summary.phase`를 기준으로",
+        "Web 주 분석 / 재분석 / 보유 포지션 수동 분석",
+        "현재 단계 재정의 selector가 없으며",
+        "진행 중 작업 패널은 요청 단계를",
+        "최종 리포트 페이지는 최종 단계 라벨을 표시",
+        "Bot / CLI / schedule / 기본 GitHub Actions",
+        "공개 `market_phase_summary`와 저민감 `analysis_context_pack_overview`만 소비",
+        "전체 pack, Prompt summary, 뉴스 본문이나 보유 포지션의 민감한 상세 내역은 공개하지 않습니다",
+        "옛 호출이 `analysis_phase`를 전달하지 않아도 호환성이 유지",
+        "백테스트 조회는 `analysis_phase=premarket|intraday|postmarket|unknown` 필터를 지원",
         "`SAVE_CONTEXT_SNAPSHOT=false`",
-        "不关闭当次 `AnalysisContextPack` 构建",
-        "低敏 `analysis_context_pack_summary`",
+        "해당 회차의 `AnalysisContextPack` 구성을 끄지 않",
+        "저민감 `analysis_context_pack_summary`",
         "`analysis_phase=postmarket`",
-        "需要发布回滚或代码回滚",
+        "릴리스 롤백이나 코드 롤백이 필요",
     ):
         assert token in guide
 
@@ -508,29 +508,29 @@ def test_full_guides_clarify_pack_summary_does_not_replace_legacy_payload_channe
     guide = (PROJECT_ROOT / "docs" / "full-guide.md").read_text(encoding="utf-8")
     guide_en = (PROJECT_ROOT / "docs" / "full-guide_EN.md").read_text(encoding="utf-8")
 
-    assert "在这个新增的 pack 摘要区块中" in guide
-    assert "不会通过该区块看到完整 `news.content`" in guide
-    assert "既有 `news_context`、Agent pre-fetched JSON 和 `enhanced_context` 原始数据通道保持 P3 前行为" in guide
+    assert "새로 추가된 이 pack 요약 블록에서" in guide
+    assert "이 블록을 통해 전체 `news.content`" in guide
+    assert "기존 `news_context`, Agent pre-fetched JSON 및 `enhanced_context` 원본 데이터 채널은 P3 이전 동작을 유지" in guide
     assert "`report.details.analysis_context_pack_overview`" in guide
     assert "completed `/api/v1/analysis/status/{task_id}`" in guide
-    assert "Web 端报告页在“策略点位”和“资讯”之后展示默认折叠的数据块摘要" in guide
-    assert "折叠头部展示可用数、缺失数、非零的其他状态计数和触发来源" in guide
-    assert "Web 报告页在策略点位和资讯之后默认折叠展示数据块状态" in guide
-    assert "`details.context_snapshot` 会剥离顶层 `analysis_context_pack_overview`" in guide
-    assert "同步分析响应也会读取本次已落库的 `analysis_history.context_snapshot` 提取 overview" in guide
-    assert "`SAVE_CONTEXT_SNAPSHOT=false` 时新记录不保证返回该字段" in guide
-    assert "AnalysisContextPack 数据质量评分与 Prompt 数据限制（Issue #1389 P5）" in guide
-    assert "盘中决策护栏与质量校验（Issue #1386 P5）" in guide
+    assert 'Web 리포트 페이지는 "전략 가격대"(策略点位)와 "뉴스"(资讯) 뒤에 기본적으로 접힌 데이터 블록 요약을 표시' in guide
+    assert "접힌 헤더에는 사용 가능 수, 누락 수, 0이 아닌 기타 상태 건수와 실행 출처를 표시" in guide
+    assert "Web 리포트 페이지는 전략 가격대와 뉴스 다음에 데이터 블록 상태" in guide
+    assert "`details.context_snapshot`에서는 최상위 `analysis_context_pack_overview`를 제거" in guide
+    assert "동기 분석 응답도 이번에 DB에 저장된 `analysis_history.context_snapshot`을 읽어 overview를 추출" in guide
+    assert "`SAVE_CONTEXT_SNAPSHOT=false`이면 새 기록에서 이 필드가 반환된다고 보장하지 않습니다" in guide
+    assert "AnalysisContextPack 데이터 품질 점수와 Prompt 데이터 제한(Issue #1389 P5)" in guide
+    assert "장중 의사결정 가드레일과 품질 검증(Issue #1386 P5)" in guide
     assert "`dashboard.phase_decision`" in guide
     assert "`fetch_failed`" in guide
-    assert "折叠头部新增质量分/等级" in guide
+    assert "접힌 헤더에 품질 점수/등급이 추가" in guide
     assert "`report.meta.market_phase_summary`" in guide
-    assert "`details.context_snapshot` 会剥离顶层 `market_phase_summary`" in guide
-    assert "AnalysisContextPack 文档、迁移与回滚（Issue #1389 P6）" in guide
-    assert "`SAVE_CONTEXT_SNAPSHOT` 是既有环境变量" in guide
-    assert "不持久化整份 `analysis_history.context_snapshot`" in guide
-    assert "不关闭当次 `AnalysisContextPack` 构建" in guide
-    assert "当前没有运行时 pack 总开关" in guide
+    assert "`details.context_snapshot`에서는 최상위 `market_phase_summary`" in guide
+    assert "AnalysisContextPack 문서, 마이그레이션과 롤백(Issue #1389 P6)" in guide
+    assert "`SAVE_CONTEXT_SNAPSHOT`은 기존 환경 변수" in guide
+    assert "`analysis_history.context_snapshot` 전체를 영구 저장하지 않" in guide
+    assert "해당 회차의 `AnalysisContextPack` 구성을 끄지 않" in guide
+    assert "현재 런타임 pack 마스터 스위치는 없습니다" in guide
 
     assert "in this new pack-summary section" in guide_en
     assert "not full `news.content`" in guide_en

@@ -1,29 +1,29 @@
-# TickPlus 接入（A 股 / ETF 首选推荐）
+# TickPlus 연동(A주 / ETF 최우선 추천)
 
-[注册 TickPlus](http://www.tickplus.org/register?reg=5433cf922395)，在控制台获取自己的 API Key。
-这是项目合作推广链接；注册归属和返佣规则以平台确认为准。
+[TickPlus 가입](http://www.tickplus.org/register?reg=5433cf922395) 후 콘솔에서 본인의 API Key를 발급받으세요.
+이 링크는 프로젝트 제휴 홍보 링크이며, 가입 귀속 및 리베이트 규칙은 플랫폼의 확인을 기준으로 합니다.
 
 ```dotenv
 TICKPLUS_API_KEY=your_tickplus_key
 TICKPLUS_PRIORITY=0
 ```
 
-本地 / Docker 通过环境变量或 `.env` 配置；Web 配置管理中可填写 TickPlus API Key。
-GitHub Actions 使用同名 Secret `TICKPLUS_API_KEY`，优先级可用同名 Variable `TICKPLUS_PRIORITY`。未设置 `REALTIME_SOURCE_PRIORITY` Variable 时，工作流保留空值，由运行时自动首选 TickPlus；显式设置时保持用户顺序。
-请勿将测试 Key 或个人 Key 写入代码、README、日志或公开配置。
+로컬 / Docker에서는 환경 변수 또는 `.env`로 설정하며, Web 설정 관리에서도 TickPlus API Key를 입력할 수 있습니다.
+GitHub Actions에서는 같은 이름의 Secret `TICKPLUS_API_KEY`를 사용하며, 우선순위는 같은 이름의 Variable `TICKPLUS_PRIORITY`로 지정할 수 있습니다. `REALTIME_SOURCE_PRIORITY` Variable을 설정하지 않으면 워크플로는 빈 값을 유지하고 런타임이 자동으로 TickPlus를 최우선으로 사용합니다. 명시적으로 설정하면 사용자가 지정한 순서를 유지합니다.
+테스트 Key나 개인 Key를 코드, README, 로그 또는 공개 설정에 기록하지 마세요.
 
-- 普通 A 股 / ETF 日 K：配置后默认优先尝试 TickPlus（优先级 0，同值先于内置源），失败沿现有链回退。
-- ETF 轮动：单独创建 `dividend=2` 前复权实例，保持普通股票 / ETF 分析为不复权；不修改共享数据源。
-- 批量实时预取：按股票 / ETF 分组，单批最多 100 个，只请求当前自选股，缓存 30 秒并在返回时复制，避免跨分析污染。
-- 实时行情：未显式设置 `REALTIME_SOURCE_PRIORITY` 时，配置 Key 后自动把 `tickplus` 放在首位；显式设置时保持用户顺序。如需首选可设 `REALTIME_SOURCE_PRIORITY=tickplus,tencent,akshare_sina,efinance,akshare_em`。
-- 日 K 使用 Basic `daykline`，`period=1d`、`dividend=1`（不复权）；实时优先使用 `fullfactor`（行情指标），失败再用 `fullquotes`，股票名称使用 `list` 并缓存。
-- 成交量由手转换为股，成交额保持元；涨跌幅按昨收计算。`fullfactor` 提供量比、换手率、振幅、市值及 A 股 PE / PB；这些百分比已经是百分数，不再乘 100。ETF 的 PE / PB 哨兵零值保持缺失，不当作股票估值。
-- 当前接入范围为沪深京 A 股和 ETF。裸 `000001` / `000016` 等与指数同码的股票按股票处理，只有显式指数身份才进入原指数链。已登记指数使用原固定路由；港美股及其他海外市场继续使用现有来源。未接入 WebSocket、逐笔及财务接口。
-- 请求超时为 15 秒，网络 / HTTP / 权限响应错误后按接口冷却 60 秒，防止批量任务重复消耗请求；错误信息不回显带 token 的 URL。
-- 北交所建议使用当前 `92xxxx` 新代码；抽测的旧 `834185` / `830799` / `430047` 指标接口未返回行情，接入不自动猜测新旧代码映射。停牌 / 无有效现价时不会把零价或昨收伪装成实时行情。
-- 套餐额度、频率限制和 Key 有效期由平台决定，本项目不预设无限额度。
+- 일반 A주 / ETF 일봉: 설정 후 기본적으로 TickPlus를 우선 시도하며(우선순위 0, 같은 값이면 내장 소스보다 앞섬), 실패하면 기존 체인을 따라 폴백합니다.
+- ETF 로테이션: `dividend=2` 전방 수정주가(前复权) 인스턴스를 별도로 생성하여, 일반 주식 / ETF 분석은 수정하지 않은 가격을 유지하며 공유 데이터 소스는 변경하지 않습니다.
+- 일괄 실시간 사전 조회: 주식 / ETF로 그룹을 나누어 배치당 최대 100개, 현재 관심 종목만 요청하며 30초간 캐시하고 반환 시 복사하여 분석 간 오염을 방지합니다.
+- 실시간 시세: `REALTIME_SOURCE_PRIORITY`를 명시적으로 설정하지 않은 경우 Key를 설정하면 `tickplus`를 자동으로 맨 앞에 둡니다. 명시적으로 설정하면 사용자 순서를 유지합니다. 최우선으로 사용하려면 `REALTIME_SOURCE_PRIORITY=tickplus,tencent,akshare_sina,efinance,akshare_em`으로 설정할 수 있습니다.
+- 일봉은 Basic `daykline`, `period=1d`, `dividend=1`(수정하지 않음)을 사용합니다. 실시간은 `fullfactor`(시세 지표)를 우선 사용하고 실패하면 `fullquotes`를 사용하며, 종목명은 `list`를 사용하고 캐시합니다.
+- 거래량은 수(手) 단위에서 주 단위로 변환하고, 거래대금은 위안 단위를 유지하며, 등락률은 전일 종가를 기준으로 계산합니다. `fullfactor`는 거래량 비율, 회전율, 진폭, 시가총액 및 A주 PE / PB를 제공하며, 이 백분율 값은 이미 퍼센트이므로 100을 다시 곱하지 않습니다. ETF의 PE / PB 센티널 0 값은 결측으로 유지하며 주식 밸류에이션으로 취급하지 않습니다.
+- 현재 연동 범위는 상하이·선전·베이징 A주 및 ETF입니다. 접두사 없는 `000001` / `000016` 등 지수와 코드가 같은 종목은 주식으로 처리하며, 명시적인 지수 식별자가 있을 때만 기존 지수 체인으로 들어갑니다. 등록된 지수는 기존 고정 라우팅을 사용하며, 홍콩·미국 주식 및 기타 해외 시장은 기존 소스를 계속 사용합니다. WebSocket, 틱 단위 체결 및 재무 인터페이스는 연동하지 않았습니다.
+- 요청 타임아웃은 15초이며, 네트워크 / HTTP / 권한 응답 오류 후에는 인터페이스별로 60초간 쿨다운하여 일괄 작업이 요청을 반복 소모하지 않도록 합니다. 오류 메시지에 token이 포함된 URL은 출력하지 않습니다.
+- 베이징증권거래소는 현재의 `92xxxx` 신규 코드 사용을 권장합니다. 샘플 테스트한 구 코드 `834185` / `830799` / `430047`의 지표 인터페이스는 시세를 반환하지 않았으며, 연동 시 신구 코드 매핑을 자동으로 추측하지 않습니다. 거래 정지 / 유효한 현재가가 없을 때 0 가격이나 전일 종가를 실시간 시세로 위장하지 않습니다.
+- 요금제 한도, 빈도 제한 및 Key 유효 기간은 플랫폼이 결정하며, 이 프로젝트는 무제한 한도를 전제로 하지 않습니다.
 
-官方接口参考：[TickPlus 教程](http://www.tickplus.org/tutorial)。[官方 SDK 的 BasicApi](https://github.com/tickplusx/TickPlusSkill/blob/main/tickplus/scripts/api/BasicApi.py) 与实测确认指标接口为 `fullfactor`；在线教程中的 `fullmetric` 当前返回不存在，接入未使用该路径。官方文档当前使用 HTTP API，请按平台实际支持情况部署。
+공식 인터페이스 참고: [TickPlus 튜토리얼](http://www.tickplus.org/tutorial). [공식 SDK의 BasicApi](https://github.com/tickplusx/TickPlusSkill/blob/main/tickplus/scripts/api/BasicApi.py)와 실측으로 지표 인터페이스가 `fullfactor`임을 확인했습니다. 온라인 튜토리얼의 `fullmetric`은 현재 존재하지 않는다는 응답을 반환하므로 연동 시 해당 경로를 사용하지 않았습니다. 공식 문서는 현재 HTTP API를 사용하므로, 플랫폼의 실제 지원 상황에 맞게 배포하세요.
 
 ## English
 

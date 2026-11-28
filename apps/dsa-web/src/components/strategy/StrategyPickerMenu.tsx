@@ -2,6 +2,7 @@ import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Search, X } from 'lucide-react';
 import type { UiLanguage } from '../../i18n/uiText';
+import { pickText } from '../../i18n/pickText';
 import {
   BUILTIN_STRATEGY_CATEGORIES,
   STRATEGY_CATEGORY_LABELS,
@@ -52,6 +53,13 @@ const PICKER_UI_TEXT: Record<
     clearSearchAriaLabel: 'Clear strategy search',
     emptyTitle: 'No matching strategies found',
     resetFilters: 'Reset filters',
+  },
+  ko: {
+    searchPlaceholder: '전략 또는 팩터 검색 (예: VCP, 볼린저 밴드, 터틀)',
+    searchAriaLabel: '분석 전략 검색',
+    clearSearchAriaLabel: '전략 검색 지우기',
+    emptyTitle: '일치하는 전략이 없습니다',
+    resetFilters: '필터 초기화',
   },
 };
 
@@ -294,7 +302,7 @@ export const StrategyPickerMenu: React.FC<StrategyPickerMenuProps> = ({
         ) : null}
       </div>
 
-      <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label={language === 'en' ? 'Strategy categories' : '策略分类'}>
+      <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label={pickText(language, { zh: '策略分类', en: 'Strategy categories', ko: '전략 카테고리' })}>
         {BUILTIN_STRATEGY_CATEGORIES.map((categoryId) => {
           const isActive = activeCategory === categoryId;
           const label = STRATEGY_CATEGORY_LABELS[categoryId][language];

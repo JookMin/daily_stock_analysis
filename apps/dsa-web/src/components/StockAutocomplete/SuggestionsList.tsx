@@ -81,14 +81,14 @@ export function SuggestionsList({
 }
 
 const MARKET_BADGE_CONFIG = {
-  CN: { labels: { zh: 'A股', en: 'CN' }, className: 'border-danger/25 bg-danger/10 text-danger' },
-  HK: { labels: { zh: '港股', en: 'HK' }, className: 'border-success/25 bg-success/10 text-success' },
-  US: { labels: { zh: '美股', en: 'US' }, className: 'border-cyan/25 bg-cyan/10 text-cyan' },
-  JP: { labels: { zh: '日股', en: 'JP' }, className: 'border-indigo-500/25 bg-indigo-500/10 text-indigo-500' },
-  KR: { labels: { zh: '韩股', en: 'KR' }, className: 'border-rose-500/25 bg-rose-500/10 text-rose-500' },
-  INDEX: { labels: { zh: '指数', en: 'Index' }, className: 'border-purple/25 bg-purple/10 text-purple' },
-  ETF: { labels: { zh: 'ETF', en: 'ETF' }, className: 'border-warning/25 bg-warning/10 text-warning' },
-  BSE: { labels: { zh: '北交所', en: 'BSE' }, className: 'border-orange-500/25 bg-orange-500/10 text-orange-500' },
+  CN: { labels: { zh: 'A股', en: 'CN', ko: 'A주' }, className: 'border-danger/25 bg-danger/10 text-danger' },
+  HK: { labels: { zh: '港股', en: 'HK', ko: '홍콩' }, className: 'border-success/25 bg-success/10 text-success' },
+  US: { labels: { zh: '美股', en: 'US', ko: '미국' }, className: 'border-cyan/25 bg-cyan/10 text-cyan' },
+  JP: { labels: { zh: '日股', en: 'JP', ko: '일본' }, className: 'border-indigo-500/25 bg-indigo-500/10 text-indigo-500' },
+  KR: { labels: { zh: '韩股', en: 'KR', ko: '한국' }, className: 'border-rose-500/25 bg-rose-500/10 text-rose-500' },
+  INDEX: { labels: { zh: '指数', en: 'Index', ko: '지수' }, className: 'border-purple/25 bg-purple/10 text-purple' },
+  ETF: { labels: { zh: 'ETF', en: 'ETF', ko: 'ETF' }, className: 'border-warning/25 bg-warning/10 text-warning' },
+  BSE: { labels: { zh: '北交所', en: 'BSE', ko: 'BSE' }, className: 'border-orange-500/25 bg-orange-500/10 text-orange-500' },
 } as const;
 
 function MarketBadge({ market, language }: { market: string; language: UiLanguage }) {
@@ -108,10 +108,10 @@ function MarketBadge({ market, language }: { market: string; language: UiLanguag
 }
 
 const MATCH_TYPE_BADGE_CONFIG = {
-  exact: { labels: { zh: '精确', en: 'Exact' }, className: 'border-cyan/25 bg-cyan/10 text-cyan' },
-  prefix: { labels: { zh: '前缀', en: 'Prefix' }, className: 'border-purple/25 bg-purple/10 text-purple' },
-  contains: { labels: { zh: '包含', en: 'Contains' }, className: 'border-warning/25 bg-warning/10 text-warning' },
-  fuzzy: { labels: { zh: '模糊', en: 'Fuzzy' }, className: 'border-border/55 bg-elevated/75 text-muted-text' },
+  exact: { labels: { zh: '精确', en: 'Exact', ko: '정확' }, className: 'border-cyan/25 bg-cyan/10 text-cyan' },
+  prefix: { labels: { zh: '前缀', en: 'Prefix', ko: '접두어' }, className: 'border-purple/25 bg-purple/10 text-purple' },
+  contains: { labels: { zh: '包含', en: 'Contains', ko: '포함' }, className: 'border-warning/25 bg-warning/10 text-warning' },
+  fuzzy: { labels: { zh: '模糊', en: 'Fuzzy', ko: '유사' }, className: 'border-border/55 bg-elevated/75 text-muted-text' },
 } as const;
 
 function MatchTypeBadge({ matchType, language }: { matchType: string; language: UiLanguage }) {

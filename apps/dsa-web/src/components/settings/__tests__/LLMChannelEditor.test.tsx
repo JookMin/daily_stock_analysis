@@ -3362,6 +3362,7 @@ describe('LLMChannelEditor', () => {
 
       // Switch to EN while all 4 requests are still in flight -> loading labels update live to EN
       fireEvent.click(screen.getByRole('button', { name: '切换界面语言' }));
+      fireEvent.click(screen.getByRole('menuitemradio', { name: 'English' }));
       expect(await screen.findByText('Fetching model list...')).toBeInTheDocument();
       expect(screen.getByText('Checking runtime capabilities...')).toBeInTheDocument();
       expect(screen.getByText('Testing')).toBeInTheDocument();
@@ -3387,6 +3388,7 @@ describe('LLMChannelEditor', () => {
 
       // Switch back to ZH after completion -> all 4 settled results must re-render in ZH
       fireEvent.click(screen.getByRole('button', { name: 'Switch UI language' }));
+      fireEvent.click(screen.getByRole('menuitemradio', { name: '中文' }));
       expect(await screen.findByText('连接成功 · gpt-6.1-sol · 42 ms')).toBeInTheDocument();
       expect(screen.getByText('已获取 2 个模型 · 18 ms')).toBeInTheDocument();
       expect(screen.getByText('能力检测完成：1 通过 / 0 失败 / 0 跳过')).toBeInTheDocument();

@@ -1,6 +1,6 @@
 <div align="center">
 
-# 📈 股票智能分析系统
+# 📈 주식 지능형 분석 시스템
 
 [![GitHub stars](https://img.shields.io/github/stars/ZhuLinsen/daily_stock_analysis?style=social)](https://github.com/ZhuLinsen/daily_stock_analysis/stargazers)
 [![arXiv](https://img.shields.io/badge/arXiv-2608.26990-b31b1b.svg)](https://arxiv.org/abs/2608.26990)
@@ -21,166 +21,166 @@
   </a>
 </p>
 
-> 🤖 基于 AI 大模型的 A股/港股/美股/日股/韩股/台股自选股智能分析系统，每日自动分析并推送「决策仪表盘」到企业微信/飞书/Telegram/Discord/Slack/邮箱
+> 🤖 AI 대형 모델 기반의 A주/홍콩 주식/미국 주식/일본 주식/한국 주식/대만 주식 관심 종목 지능형 분석 시스템으로, 매일 자동으로 분석하여 「의사결정 대시보드」를 WeCom/Feishu/Telegram/Discord/Slack/이메일로 푸시합니다
 
-[**产品预览**](#-产品预览) · [**功能特性**](#-功能特性) · [**快速开始**](#-快速开始) · [**推送效果**](#-推送效果) · [**文档中心**](docs/INDEX.md) · [**完整指南**](docs/full-guide.md)
+[**제품 미리보기**](#-제품-미리보기) · [**주요 기능**](#-주요-기능) · [**빠른 시작**](#-빠른-시작) · [**푸시 예시**](#-푸시-예시) · [**문서 센터**](docs/INDEX.md) · [**전체 가이드**](docs/full-guide.md)
 
-简体中文 | [English](docs/README_EN.md) | [繁體中文](docs/README_CHT.md)
+한국어 | [English](docs/README_EN.md) | [繁體中文](docs/README_CHT.md)
 
 </div>
 
 > [!TIP]
-> 🔎 **不知道选哪只股？** 开源选股 [AlphaSift](https://github.com/ZhuLinsen/alphasift) 每日选股+策略跟踪 → [**免安装在线看今日选股**](https://alphasift.zhulinsen.tech/?lang=zh&utm_source=dsa_readme)
+> 🔎 **어떤 종목을 골라야 할지 모르겠나요?** 오픈소스 종목 스크리닝 도구 [AlphaSift](https://github.com/ZhuLinsen/alphasift)의 매일 종목 스크리닝 + 전략 추적 → [**설치 없이 오늘의 스크리닝 결과 온라인으로 보기**](https://alphasift.zhulinsen.tech/?lang=zh&utm_source=dsa_readme)
 
 <details open>
-<summary><strong>💖 赞助商 (Sponsors)</strong></summary>
+<summary><strong>💖 후원사 (Sponsors)</strong></summary>
 <table>
-  <tr><td align="center"><a href="https://modelflare.dev/sign-up?utm_source=github&amp;utm_campaign=daily_stock_analysis"><img src="./docs/assets/modelflare_banner_zh.png" alt="Modelflare" width="720"></a><br>感谢 <strong>Modelflare</strong> 赞助本项目！由美国 Havenbyte LLC 运营，满血稳定不掺水，低成本接入 GPT、Claude、Gemini、Grok 及 40+ 图片/视频模型，支持大陆正规商务合作。指定 OpenAI 分组提供 <strong>65% / 75% / 85% 每日缓存命中率保障</strong>；单笔充值 <strong>US$20 解锁 GPT 0.015x</strong>，<strong>US$50 解锁 Claude 0.03x</strong>。<a href="https://modelflare.dev/sign-up?utm_source=github&amp;utm_campaign=daily_stock_analysis">专属链接注册</a></td></tr>
-  <tr><td align="center"><a href="https://console.x6pro.io/register?code=zJ2qSdns"><img src="./docs/assets/x6ai_banner.png" alt="x6.ai" width="720" height="187"></a><br>100+ 模型 $5 包月，Claude 1.9 折、GPT 0.9 折、DeepSeek 5.8 折，首充立减 20%。<a href="https://console.x6pro.io/register?code=zJ2qSdns">专属链接注册</a></td></tr>
-  <tr><td align="center"><a href="https://serpapi.com/github-daily-stock-analysis" target="_blank"><img src="./docs/assets/serpapi_banner_zh.png" alt="轻松抓取搜索引擎上的实时金融新闻数据 - SerpApi" width="300" height="141" style="width: 300px; height: 141px; object-fit: contain;"></a></td></tr>
+  <tr><td align="center"><a href="https://modelflare.dev/sign-up?utm_source=github&amp;utm_campaign=daily_stock_analysis"><img src="./docs/assets/modelflare_banner_zh.png" alt="Modelflare" width="720"></a><br>이 프로젝트를 후원해 주신 <strong>Modelflare</strong>에 감사드립니다! 미국 Havenbyte LLC가 운영하며, 성능 저하 없는 안정적인 정품 모델로 GPT, Claude, Gemini, Grok 및 40개 이상의 이미지/동영상 모델을 저렴하게 이용할 수 있고, 중국 본토의 정식 비즈니스 협력을 지원합니다. 지정 OpenAI 그룹은 <strong>65% / 75% / 85% 일일 캐시 적중률 보장</strong>을 제공하며, 1회 충전 시 <strong>US$20로 GPT 0.015x 해제</strong>, <strong>US$50로 Claude 0.03x 해제</strong>됩니다. <a href="https://modelflare.dev/sign-up?utm_source=github&amp;utm_campaign=daily_stock_analysis">전용 링크로 가입</a></td></tr>
+  <tr><td align="center"><a href="https://console.x6pro.io/register?code=zJ2qSdns"><img src="./docs/assets/x6ai_banner.png" alt="x6.ai" width="720" height="187"></a><br>100개 이상의 모델을 월 $5 정액제로, Claude 19%, GPT 9%, DeepSeek 58% 가격에 이용 가능하며 첫 충전 시 20% 즉시 할인됩니다. <a href="https://console.x6pro.io/register?code=zJ2qSdns">전용 링크로 가입</a></td></tr>
+  <tr><td align="center"><a href="https://serpapi.com/github-daily-stock-analysis" target="_blank"><img src="./docs/assets/serpapi_banner_zh.png" alt="검색 엔진의 실시간 금융 뉴스 데이터를 손쉽게 수집 - SerpApi" width="300" height="141" style="width: 300px; height: 141px; object-fit: contain;"></a></td></tr>
 </table>
 </details>
 
 
-## 🖥️ 产品预览
+## 🖥️ 제품 미리보기
 
 <p align="center">
-  <a href="docs/assets/readme_workspace_tour_20260510.gif"><img src="docs/assets/readme_workspace_preview.gif" alt="DSA Web 工作台演示" width="640"></a><br>
-  <sub>点击动图查看完整演示</sub>
+  <a href="docs/assets/readme_workspace_tour_20260510.gif"><img src="docs/assets/readme_workspace_preview.gif" alt="DSA Web 워크벤치 데모" width="640"></a><br>
+  <sub>움직이는 이미지를 클릭하면 전체 데모를 볼 수 있습니다</sub>
 </p>
 
-## ✨ 功能特性
+## ✨ 주요 기능
 
-| 能力 | 覆盖内容 |
+| 기능 | 포함 내용 |
 |------|------|
-| AI 决策报告 | 核心结论、评分、趋势、买卖点位、风险警报、催化因素、操作检查清单 |
-| 多市场数据聚合 | 覆盖 A股、港股、美股、日股、韩股、台股和 ETF，支持行情、K 线、技术指标、新闻、公告、基本面与报告辅助数据；不同市场的数据源和能力边界见 [市场支持边界](docs/market-support.md) |
-| Web / 桌面工作台 | 手动分析、任务进度、历史报告、完整 Markdown、回测、持仓、配置管理、浅色 / 深色主题 |
-| Agent 策略问股 | 多轮追问，支持均线、缠论、波浪、趋势、量化因子、热点、事件、成长、预期等 20 种内置策略，覆盖 Web/Bot/API |
-| 智能导入与补全 | 图片、CSV/Excel、剪贴板导入；股票代码/名称/拼音/别名补全 |
-| 自动化与推送 | GitHub Actions、Docker、本地定时任务、FastAPI 服务和企业微信/飞书/Telegram/Discord/Slack/邮件推送 |
+| AI 의사결정 리포트 | 핵심 결론, 점수, 추세, 매수/매도 포인트, 위험 경보, 촉매 요인, 실행 체크리스트 |
+| 다중 시장 데이터 집계 | A주, 홍콩 주식, 미국 주식, 일본 주식, 한국 주식, 대만 주식 및 ETF를 커버하며 시세, K선, 기술적 지표, 뉴스, 공시, 펀더멘털 및 리포트 보조 데이터를 지원합니다. 시장별 데이터 소스와 기능 범위는 [시장 지원 범위](docs/market-support.md)를 참고하세요 |
+| Web / 데스크톱 워크벤치 | 수동 분석, 작업 진행 상황, 과거 리포트, 전체 Markdown, 백테스트, 보유 포지션, 설정 관리, 라이트 / 다크 테마 |
+| Agent 전략 종목 질의 | 다회차 후속 질문, 이동평균선, 전론(缠论), 파동, 추세, 퀀트 팩터, 인기 테마, 이벤트, 성장, 기대 등 20종 내장 전략 지원, Web/Bot/API 커버 |
+| 스마트 가져오기와 자동 완성 | 이미지, CSV/Excel, 클립보드 가져오기; 종목 코드/이름/병음/별칭 자동 완성 |
+| 자동화와 푸시 | GitHub Actions, Docker, 로컬 정기 작업, FastAPI 서비스 및 WeCom/Feishu/Telegram/Discord/Slack/이메일 푸시 |
 
-> 功能细节、字段契约、基本面 P0 超时语义、交易纪律、数据源优先级、Web/API 行为请看 [完整配置与部署指南](docs/full-guide.md)。
+> 기능 세부 사항, 필드 계약, 펀더멘털 P0 타임아웃 의미, 매매 원칙, 데이터 소스 우선순위, Web/API 동작은 [전체 설정 및 배포 가이드](docs/full-guide.md)를 참고하세요.
 
-### 技术栈与数据来源
+### 기술 스택과 데이터 출처
 
-| 类型 | 支持 |
+| 유형 | 지원 |
 |------|------|
-| AI 模型 | [Modelflare](https://modelflare.dev/sign-up?utm_source=github&utm_campaign=daily_stock_analysis)、[x6.ai](https://console.x6pro.io/register?code=zJ2qSdns)、Gemini、OpenAI 兼容、DeepSeek、通义千问、Claude、Ollama 本地模型等 |
-| 行情数据 | [TickPlus（推荐）](http://www.tickplus.org/register?reg=5433cf922395)、AkShare、Tushare、Pytdx、Baostock、YFinance、Longbridge |
-| 新闻搜索 | [SerpAPI](https://serpapi.com/github-daily-stock-analysis)、Tavily、Bocha、Brave、MiniMax、SearXNG |
-| 社交舆情 | Stock Sentiment API（Reddit / X / Polymarket，仅美股，可选） |
+| AI 모델 | [Modelflare](https://modelflare.dev/sign-up?utm_source=github&utm_campaign=daily_stock_analysis), [x6.ai](https://console.x6pro.io/register?code=zJ2qSdns), Gemini, OpenAI 호환, DeepSeek, Tongyi Qianwen(通义千问), Claude, Ollama 로컬 모델 등 |
+| 시세 데이터 | [TickPlus(권장)](http://www.tickplus.org/register?reg=5433cf922395), AkShare, Tushare, Pytdx, Baostock, YFinance, Longbridge |
+| 뉴스 검색 | [SerpAPI](https://serpapi.com/github-daily-stock-analysis), Tavily, Bocha, Brave, MiniMax, SearXNG |
+| 소셜 여론 | Stock Sentiment API(Reddit / X / Polymarket, 미국 주식 전용, 선택 사항) |
 
-> 项目默认内置 AkShare、Baostock、YFinance 等免费行情源，可零配置运行；免费源受上游限流、接口变动和网络波动影响，稳定性不保证。长期定时、批量分析或更稳定行情建议配置 Tushare、Longbridge 等 token 型数据源，适用市场、Actions 映射和 fallback 规则见 [数据源配置](docs/full-guide.md#数据源配置)。
+> 프로젝트에는 AkShare, Baostock, YFinance 등 무료 시세 소스가 기본 내장되어 있어 설정 없이 실행할 수 있습니다. 무료 소스는 업스트림 속도 제한, 인터페이스 변경, 네트워크 변동의 영향을 받으므로 안정성이 보장되지 않습니다. 장기 정기 실행, 일괄 분석 또는 더 안정적인 시세가 필요하다면 Tushare, Longbridge 등 token 기반 데이터 소스 설정을 권장합니다. 적용 시장, Actions 매핑, fallback 규칙은 [데이터 소스 설정](docs/full-guide.md#데이터-소스-설정)을 참고하세요.
 
-## 🚀 快速开始
+## 🚀 빠른 시작
 
-### 方式一：[GitHub Actions（推荐）](https://www.bilibili.com/video/BV11FEb66EXG/)
+### 방식 1: [GitHub Actions(권장)](https://www.bilibili.com/video/BV11FEb66EXG/)
 
-> 5 分钟完成部署，零成本，无需服务器。
+> 5분 만에 배포 완료, 비용 없음, 서버 불필요.
 
 
-#### 1. Fork 本仓库
+#### 1. 이 저장소 Fork
 
-点击右上角 `Fork` 按钮（顺便点个 Star⭐ 支持一下）
+오른쪽 상단의 `Fork` 버튼을 클릭합니다(겸사겸사 Star⭐도 눌러 응원해 주세요)
 
-#### 2. 配置 Secrets
+#### 2. Secrets 설정
 
 `Settings` → `Secrets and variables` → `Actions` → `New repository secret`
 
-**AI 模型配置（至少配置一个）**
+**AI 모델 설정(최소 하나 설정)**
 
-默认先选一个模型服务商并填写 API Key；需要多模型、图片识别、本地模型或高级路由时，再参考 [LLM 配置指南](docs/LLM_CONFIG_GUIDE.md)。
+기본적으로 모델 서비스 제공자를 하나 골라 API Key를 입력하면 됩니다. 다중 모델, 이미지 인식, 로컬 모델 또는 고급 라우팅이 필요하면 [LLM 설정 가이드](docs/LLM_CONFIG_GUIDE.md)를 참고하세요.
 
-| Secret 名称 | 说明 | 必填 |
+| Secret 이름 | 설명 | 필수 |
 |------------|------|:----:|
-| `MODELFLARE_KEY` | [Modelflare](https://modelflare.dev/sign-up?utm_source=github&utm_campaign=daily_stock_analysis) API Key，低成本接入全球热门大模型 | **推荐** |
-| `LLM_X6AI_API_KEY` | [x6.ai](https://console.x6pro.io/register?code=zJ2qSdns) API Key，低成本接入 Claude、GPT 等 100+ 模型 | **推荐** |
-| `GEMINI_API_KEY` | Google Gemini API Key | 可选 |
-| `ANTHROPIC_API_KEY` | Anthropic Claude API Key | 可选 |
-| `OPENAI_API_KEY` | OpenAI 兼容 API Key（支持 DeepSeek、通义千问等） | 可选 |
-| `OPENAI_BASE_URL` / `OPENAI_MODEL` | 使用 OpenAI 兼容服务时填写 | 可选 |
+| `MODELFLARE_KEY` | [Modelflare](https://modelflare.dev/sign-up?utm_source=github&utm_campaign=daily_stock_analysis) API Key, 전 세계 인기 대형 모델을 저렴하게 이용 | **권장** |
+| `LLM_X6AI_API_KEY` | [x6.ai](https://console.x6pro.io/register?code=zJ2qSdns) API Key, Claude, GPT 등 100개 이상의 모델을 저렴하게 이용 | **권장** |
+| `GEMINI_API_KEY` | Google Gemini API Key | 선택 |
+| `ANTHROPIC_API_KEY` | Anthropic Claude API Key | 선택 |
+| `OPENAI_API_KEY` | OpenAI 호환 API Key(DeepSeek, Tongyi Qianwen(通义千问) 등 지원) | 선택 |
+| `OPENAI_BASE_URL` / `OPENAI_MODEL` | OpenAI 호환 서비스를 사용할 때 입력 | 선택 |
 
-> Ollama 更适合本地 / Docker 部署，GitHub Actions 推荐使用云端 API。
+> Ollama는 로컬 / Docker 배포에 더 적합하며, GitHub Actions에서는 클라우드 API 사용을 권장합니다.
 
-**通知渠道配置（至少配置一个）**
+**알림 채널 설정(최소 하나 설정)**
 
-| Secret 名称 | 说明 |
+| Secret 이름 | 설명 |
 |------------|------|
-| `WECHAT_WEBHOOK_URL` | 企业微信机器人 |
-| `FEISHU_WEBHOOK_URL` | 飞书机器人 |
+| `WECHAT_WEBHOOK_URL` | WeCom(企业微信) 봇 |
+| `FEISHU_WEBHOOK_URL` | Feishu(飞书) 봇 |
 | `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` | Telegram |
 | `DISCORD_WEBHOOK_URL` | Discord Webhook |
 | `SLACK_BOT_TOKEN` + `SLACK_CHANNEL_ID` | Slack Bot |
-| `EMAIL_SENDER` + `EMAIL_PASSWORD` | 邮件推送 |
+| `EMAIL_SENDER` + `EMAIL_PASSWORD` | 이메일 푸시 |
 
-更多渠道、签名校验、分组邮件、Markdown 转图片等配置见 [通知渠道详细配置](docs/full-guide.md#通知渠道详细配置)。
+더 많은 채널, 서명 검증, 그룹 이메일, Markdown 이미지 변환 등의 설정은 [알림 채널 상세 설정](docs/full-guide.md#알림-채널-상세-설정)을 참고하세요.
 
-**自选股配置（必填）**
+**관심 종목 설정(필수)**
 
-| Secret 名称 | 说明 | 必填 |
+| Secret 이름 | 설명 | 필수 |
 |------------|------|:----:|
-| `STOCK_LIST` | 自选股代码，如 `600519,hk00700,AAPL,7203.T,005930.KS,2330.TW`；已登记指数显式代码（如 `sh000016`、`930606.CSI`）经一次性 `--stocks` 或 GitHub Actions 入口支持，规则见 [指数自选股配置](docs/full-guide.md#指数自选股配置) | ✅ |
+| `STOCK_LIST` | 관심 종목 코드, 예: `600519,hk00700,AAPL,7203.T,005930.KS,2330.TW`. 등록된 지수의 명시적 코드(예: `sh000016`, `930606.CSI`)는 일회성 `--stocks` 또는 GitHub Actions 진입점에서 지원되며, 규칙은 [지수 관심 종목 설정](docs/full-guide.md#지수-관심-종목-설정)을 참고하세요 | ✅ |
 
-**新闻源配置（推荐）**
+**뉴스 소스 설정(권장)**
 
-新闻源会显著影响舆情、公告、事件和催化因素质量，建议至少配置一个搜索服务。
+뉴스 소스는 여론, 공시, 이벤트, 촉매 요인의 품질에 큰 영향을 주므로 검색 서비스를 최소 하나 설정하는 것을 권장합니다.
 
-| Secret 名称 | 说明 | 必填 |
+| Secret 이름 | 설명 | 필수 |
 |------------|------|:----:|
-| `SERPAPI_API_KEYS` | [SerpAPI](https://serpapi.com/github-daily-stock-analysis)：搜索引擎结果补强，适合实时金融新闻 | **推荐** |
-| `TAVILY_API_KEYS` | Tavily：通用新闻搜索 API | 可选 |
-| `BOCHA_API_KEYS` | 博查搜索：中文搜索优化，支持 AI 摘要 | 可选 |
-| `BRAVE_API_KEYS` | Brave Search：隐私优先，美股资讯补强 | 可选 |
-| `MINIMAX_API_KEYS` | MiniMax：结构化搜索结果 | 可选 |
-| `SEARXNG_BASE_URLS` | SearXNG 自建实例：无配额兜底，适合私有部署 | 可选 |
+| `SERPAPI_API_KEYS` | [SerpAPI](https://serpapi.com/github-daily-stock-analysis): 검색 엔진 결과 보강, 실시간 금융 뉴스에 적합 | **권장** |
+| `TAVILY_API_KEYS` | Tavily: 범용 뉴스 검색 API | 선택 |
+| `BOCHA_API_KEYS` | Bocha(博查) 검색: 중국어 검색 최적화, AI 요약 지원 | 선택 |
+| `BRAVE_API_KEYS` | Brave Search: 개인정보 보호 우선, 미국 주식 정보 보강 | 선택 |
+| `MINIMAX_API_KEYS` | MiniMax: 구조화된 검색 결과 | 선택 |
+| `SEARXNG_BASE_URLS` | SearXNG 자체 구축 인스턴스: 할당량 없는 최종 대안, 프라이빗 배포에 적합 | 선택 |
 
-更多搜索源、社交舆情和降级规则见 [搜索服务配置](docs/full-guide.md#搜索服务配置)。
+더 많은 검색 소스, 소셜 여론, 성능 저하 규칙은 [검색 서비스 설정](docs/full-guide.md#검색-서비스-설정)을 참고하세요.
 
-**行情数据源配置（可选）**
+**시세 데이터 소스 설정(선택)**
 
-> 默认使用 AkShare、Baostock、YFinance 等免费数据源，日志中"未配置"的提示不影响运行。
-> 如需更稳定的行情，可按市场配置以下 Secret：
+> 기본적으로 AkShare, Baostock, YFinance 등 무료 데이터 소스를 사용하며, 로그의 "未配置"(미설정) 안내는 실행에 영향을 주지 않습니다.
+> 더 안정적인 시세가 필요하면 시장별로 다음 Secret을 설정할 수 있습니다:
 
-| Secret 名称 | 适用市场 | 说明 |
+| Secret 이름 | 적용 시장 | 설명 |
 |------------|:--------:|------|
-| `TICKPLUS_API_KEY` | A 股 / ETF | [TickPlus（推荐）](http://www.tickplus.org/register?reg=5433cf922395)，日 K、实时行情与名称查询 |
-| `TUSHARE_TOKEN` | A 股 | 提升历史行情稳定性 |
-| `LONGBRIDGE_OAUTH_CLIENT_ID` + `LONGBRIDGE_OAUTH_TOKEN_CACHE_B64` | 港股/美股 | 补齐量比、换手率、PE 等字段 |
+| `TICKPLUS_API_KEY` | A주 / ETF | [TickPlus(권장)](http://www.tickplus.org/register?reg=5433cf922395), 일봉 K선, 실시간 시세 및 이름 조회 |
+| `TUSHARE_TOKEN` | A주 | 과거 시세 안정성 향상 |
+| `LONGBRIDGE_OAUTH_CLIENT_ID` + `LONGBRIDGE_OAUTH_TOKEN_CACHE_B64` | 홍콩 주식/미국 주식 | 거래량 비율, 회전율, PE 등 필드 보완 |
 
-> 详见 [数据源配置](docs/full-guide.md#数据源配置)。
+> 자세한 내용은 [데이터 소스 설정](docs/full-guide.md#데이터-소스-설정)을 참고하세요.
 
-#### 3. 启用 Actions
+#### 3. Actions 활성화
 
-`Actions` 标签 → `I understand my workflows, go ahead and enable them`
+`Actions` 탭 → `I understand my workflows, go ahead and enable them`
 
-#### 4. 手动测试
+#### 4. 수동 테스트
 
 `Actions` → `每日股票分析` → `Run workflow` → `Run workflow`
 
-#### 完成
+#### 완료
 
-默认每个**工作日 18:00（北京时间）**自动执行，也可手动触发。默认非交易日（含 A/H/US 节假日）不执行；强制运行、交易日检查、断点续传等规则见 [完整指南](docs/full-guide.md#定时任务配置)。
+기본적으로 매 **영업일 18:00(베이징 시간)**에 자동 실행되며, 수동으로 트리거할 수도 있습니다. 기본적으로 비거래일(A/H/US 공휴일 포함)에는 실행되지 않으며, 강제 실행, 거래일 확인, 중단 지점 재개 등의 규칙은 [전체 가이드](docs/full-guide.md#예약-작업-설정)를 참고하세요.
 
-### 方式二：[客户端配置教程](https://www.bilibili.com/video/BV11FEb66Eyr/) / 本地运行 / Docker 部署
+### 방식 2: [클라이언트 설정 튜토리얼](https://www.bilibili.com/video/BV11FEb66Eyr/) / 로컬 실행 / Docker 배포
 
-Windows 源码安装建议使用较短的项目路径（例如 `C:\dsa`）。遇到依赖路径过长的报错时，参见 [安装排障](docs/FAQ.md#windows-依赖安装路径过长)。
+Windows에서 소스 코드로 설치할 때는 짧은 프로젝트 경로(예: `C:\dsa`)를 사용하는 것을 권장합니다. 의존성 경로가 너무 길다는 오류가 발생하면 [설치 문제 해결](docs/FAQ.md#windows-의존성-설치-경로가-너무-긴-경우)을 참고하세요.
 
 ```bash
-# 克隆项目
+# 프로젝트 클론
 git clone https://github.com/ZhuLinsen/daily_stock_analysis.git && cd daily_stock_analysis
 
-# 安装依赖
+# 의존성 설치
 pip install -r requirements.txt
 
-# 配置环境变量
+# 환경 변수 설정
 cp .env.example .env && vim .env
 
-# 运行分析
+# 분석 실행
 python main.py
 ```
 
-常用命令：
+자주 쓰는 명령:
 
 ```bash
 python main.py --debug
@@ -191,31 +191,31 @@ python main.py --schedule
 python main.py --serve-only
 ```
 
-> Docker 部署、定时任务、云服务器访问请参考 [完整指南](docs/full-guide.md)；桌面客户端打包请参考 [桌面端打包说明](docs/desktop-package.md)。
+> Docker 배포, 정기 작업, 클라우드 서버 접속은 [전체 가이드](docs/full-guide.md)를, 데스크톱 클라이언트 패키징은 [데스크톱 패키징 설명](docs/desktop-package.md)을 참고하세요.
 
-### 作为 Agent 插件安装
+### Agent 플러그인으로 설치
 
-本仓库提供 agent-agnostic 市场入口 [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json)，插件目录为 [`plugin/`](plugin/)。`stock_analyzer` 技能**驱动已部署并配置好的 DSA 检出**（或正在运行的 DSA 服务），不自带 `src/` 运行时；插件安装缓存通常只有 `plugin/`。技能正文在 `plugin/skills/stock_analyzer/SKILL.md`，根目录 `SKILL.md` 为其普通文件副本（兼容 `core.symlinks=false` / OpenClaw 等根路径导入）。仓库维护用 skill（`analyze-issue` 等）不进入插件。
+이 저장소는 agent-agnostic 마켓 진입점 [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json)을 제공하며, 플러그인 디렉터리는 [`plugin/`](plugin/)입니다. `stock_analyzer` 스킬은 **이미 배포 및 설정된 DSA 체크아웃을 구동**하며(또는 실행 중인 DSA 서비스), `src/` 런타임을 자체 포함하지 않습니다. 플러그인 설치 캐시에는 보통 `plugin/`만 있습니다. 스킬 본문은 `plugin/skills/stock_analyzer/SKILL.md`에 있고, 루트 디렉터리의 `SKILL.md`는 그 일반 파일 사본입니다(`core.symlinks=false` / OpenClaw 등 루트 경로 가져오기 호환). 저장소 유지 관리용 skill(`analyze-issue` 등)은 플러그인에 포함되지 않습니다.
 
-**Codex：**
+**Codex:**
 
 ```bash
 codex plugin marketplace add ZhuLinsen/daily_stock_analysis
 codex plugin add daily-stock-analysis@daily-stock-analysis
 ```
 
-**Claude Code：**
+**Claude Code:**
 
 ```bash
 /plugin marketplace add ZhuLinsen/daily_stock_analysis
 /plugin install daily-stock-analysis@daily-stock-analysis
 ```
 
-本地 checkout：`codex plugin marketplace add /path/to/daily_stock_analysis`。使用技能前请先按 [完整指南](docs/full-guide.md) 部署并配置 DSA，或通过 `DSA_REPO_ROOT` / 询问用户定位已有检出后再调用分析示例（示例会 `chdir` 到检出根目录，以便与 Web 共用相对 `DATABASE_PATH` / 复盘锁）。对话内大盘复盘（`send_notification=False`）需要检出已支持该参数；仅有 v3.35.0 等旧检出时应先更新，避免 `TypeError` 或意外推送。HTTP 对接见 [OpenClaw 集成](docs/openclaw-skill-integration.md) / [Grok Bot 对接](docs/grok-bot-integration.md)（对话内个股须 `"notify": false`，大盘复盘须 `"send_notification": false`）。只读 MCP（`python -m src.mcp_server`，可选依赖 `mcp>=1.0.0,<2`）同样需在完整仓库 checkout 中按 [完整指南](docs/full-guide.md#只读-mcp-stdio-服务可选) 手动配置，不写入插件清单。
+로컬 checkout: `codex plugin marketplace add /path/to/daily_stock_analysis`. 스킬을 사용하기 전에 먼저 [전체 가이드](docs/full-guide.md)에 따라 DSA를 배포 및 설정하거나, `DSA_REPO_ROOT` / 사용자에게 질문하는 방식으로 기존 체크아웃 위치를 찾은 뒤 분석 예제를 호출하세요(예제는 Web과 상대 경로 `DATABASE_PATH` / 장 마감 리뷰 잠금을 공유하기 위해 체크아웃 루트 디렉터리로 `chdir`합니다). 대화 내 시장 지수 장 마감 리뷰(`send_notification=False`)는 체크아웃이 해당 인자를 지원해야 합니다. v3.35.0 등 이전 체크아웃만 있다면 `TypeError`나 의도치 않은 푸시를 피하기 위해 먼저 업데이트하세요. HTTP 연동은 [OpenClaw 연동](docs/openclaw-skill-integration.md) / [Grok Bot 연동](docs/grok-bot-integration.md)을 참고하세요(대화 내 개별 종목은 `"notify": false`, 시장 지수 장 마감 리뷰는 `"send_notification": false` 필수). 읽기 전용 MCP(`python -m src.mcp_server`, 선택 의존성 `mcp>=1.0.0,<2`)도 전체 저장소 checkout에서 [전체 가이드](docs/full-guide.md#읽기-전용-mcp-stdio-서비스선택)에 따라 수동으로 설정해야 하며, 플러그인 매니페스트에는 기록되지 않습니다.
 
-## 📱 推送效果
+## 📱 푸시 예시
 
-### 决策仪表盘
+### 의사결정 대시보드
 ```
 🎯 2026-02-08 决策仪表盘
 共分析3只股票 | 🟢买入:0 🟡观望:2 🔴卖出:1
@@ -245,7 +245,7 @@ codex plugin add daily-stock-analysis@daily-stock-analysis
 生成时间: 18:00
 ```
 
-### 大盘复盘
+### 시장 지수 장 마감 리뷰
 ```
 🎯 2026-01-10 大盘复盘
 
@@ -262,53 +262,53 @@ codex plugin add daily-stock-analysis@daily-stock-analysis
 领跌: 保险、航空机场、光伏设备
 ```
 
-## ⚙️ 配置说明
+## ⚙️ 설정 안내
 
-完整环境变量、模型渠道、通知渠道、数据源优先级、交易纪律、基本面 P0 语义和部署说明请参考 [完整配置指南](docs/full-guide.md)。
+전체 환경 변수, 모델 채널, 알림 채널, 데이터 소스 우선순위, 매매 원칙, 펀더멘털 P0 의미 및 배포 설명은 [전체 설정 가이드](docs/full-guide.md)를 참고하세요.
 
-## 🖥️ Web 界面
+## 🖥️ Web 인터페이스
 
-Web 工作台提供配置管理、任务监控、手动分析、历史报告、完整 Markdown 报告、Agent 问股、回测、持仓管理、智能导入和浅色 / 深色主题。启动方式：
+Web 워크벤치는 설정 관리, 작업 모니터링, 수동 분석, 과거 리포트, 전체 Markdown 리포트, Agent 종목 질의, 백테스트, 보유 포지션 관리, 스마트 가져오기, 라이트 / 다크 테마를 제공합니다. 시작 방법:
 
 ```bash
 python main.py --webui
 python main.py --webui-only
 ```
 
-访问 `http://127.0.0.1:8000` 即可使用。认证、智能导入、搜索补全、历史报告复制、云服务器访问等细节见 [本地 WebUI 管理界面](docs/full-guide.md#本地-webui-管理界面)。
+`http://127.0.0.1:8000`에 접속하면 사용할 수 있습니다. 인증, 스마트 가져오기, 검색 자동 완성, 과거 리포트 복사, 클라우드 서버 접속 등 세부 사항은 [로컬 WebUI 관리 화면](docs/full-guide.md#로컬-webui-관리-화면)을 참고하세요.
 
-## 🤖 Agent 策略问股
+## 🤖 Agent 전략 종목 질의
 
-配置任意可用 AI API Key 后，Web `/chat` 页面即可使用策略问股；如需显式关闭可设置 `AGENT_MODE=false`。
+사용 가능한 AI API Key를 아무것이나 설정하면 Web `/chat` 페이지에서 전략 종목 질의를 사용할 수 있습니다. 명시적으로 끄려면 `AGENT_MODE=false`로 설정하세요.
 
-- 支持均线金叉、缠论、波浪理论、多头趋势、热点题材、事件驱动、成长质量、预期重估等内置策略
-- 支持实时行情、K 线、技术指标、新闻和风险信息调用
-- 支持多轮追问、会话导出、发送到通知渠道和后台执行
-- 支持自定义策略文件与多 Agent 编排（实验性）
+- 이동평균선 골든크로스, 전론(缠论), 파동 이론, 상승 추세, 인기 테마, 이벤트 드리븐, 성장 품질, 기대 재평가 등 내장 전략 지원
+- 실시간 시세, K선, 기술적 지표, 뉴스 및 리스크 정보 호출 지원
+- 다회차 후속 질문, 세션 내보내기, 알림 채널로 전송, 백그라운드 실행 지원
+- 맞춤 전략 파일과 다중 Agent 오케스트레이션 지원(실험적)
 
-> Agent 具体参数、`skill` 命名兼容、多 Agent 模式和预算护栏见 [完整指南](docs/full-guide.md#本地-webui-管理界面) 与 [LLM 配置指南](docs/LLM_CONFIG_GUIDE.md)。
+> Agent 세부 파라미터, `skill` 명명 호환성, 다중 Agent 모드, 예산 가드레일은 [전체 가이드](docs/full-guide.md#로컬-webui-관리-화면)와 [LLM 설정 가이드](docs/LLM_CONFIG_GUIDE.md)를 참고하세요.
 
-## 📬 联系与合作
+## 📬 연락 및 협력
 
 <table>
   <tr>
-    <td width="92" valign="top"><strong>合作邮箱</strong></td>
+    <td width="92" valign="top"><strong>협력 이메일</strong></td>
     <td valign="top">
       <a href="mailto:zhuls345@gmail.com">zhuls345@gmail.com</a><br>
-      项目咨询、部署支持与功能扩展
+      프로젝트 문의, 배포 지원 및 기능 확장
     </td>
     <td align="center" rowspan="3" valign="middle" width="148">
-      <a href="http://xhslink.com/m/tU520DWCKT" target="_blank"><img src="./docs/assets/xiaohongshu_tick.jpg" width="112" alt="小红书二维码"></a><br>
-      <sub>扫码关注小红书</sub>
+      <a href="http://xhslink.com/m/tU520DWCKT" target="_blank"><img src="./docs/assets/xiaohongshu_tick.jpg" width="112" alt="Xiaohongshu(小红书) QR 코드"></a><br>
+      <sub>QR 코드를 스캔해 Xiaohongshu(小红书) 팔로우</sub>
     </td>
   </tr>
   <tr>
-    <td width="92" valign="top"><strong>小红书</strong></td>
-    <td valign="top"><a href="http://xhslink.com/m/tU520DWCKT">欢迎关注小红书</a></td>
+    <td width="92" valign="top"><strong>Xiaohongshu(小红书)</strong></td>
+    <td valign="top"><a href="http://xhslink.com/m/tU520DWCKT">Xiaohongshu(小红书)에서 팔로우해 주세요</a></td>
   </tr>
   <tr>
-    <td width="92" valign="top"><strong>问题反馈</strong></td>
-    <td valign="top"><a href="https://github.com/ZhuLinsen/daily_stock_analysis/issues">提交 Issue</a></td>
+    <td width="92" valign="top"><strong>문제 피드백</strong></td>
+    <td valign="top"><a href="https://github.com/ZhuLinsen/daily_stock_analysis/issues">Issue 제출</a></td>
   </tr>
 </table>
 
@@ -316,10 +316,10 @@ python main.py --webui-only
 
 [MIT License](LICENSE) © 2026 ZhuLinsen
 
-欢迎在二次开发或引用时注明本仓库来源，感谢支持项目持续维护。
+2차 개발이나 인용 시 이 저장소의 출처를 표기해 주시면 감사하겠습니다. 프로젝트의 지속적인 유지 관리에 대한 지원에 감사드립니다.
 
-## ⚠️ 免责声明
+## ⚠️ 면책 조항
 
-本项目仅供学习和研究使用，不构成任何投资建议。股市有风险，投资需谨慎。作者不对使用本项目产生的任何损失负责。
+이 프로젝트는 학습 및 연구 목적으로만 제공되며, 어떠한 투자 조언도 구성하지 않습니다. 주식 시장에는 위험이 따르므로 신중하게 투자하세요. 작성자는 이 프로젝트 사용으로 발생한 어떠한 손실에 대해서도 책임지지 않습니다.
 
 ---

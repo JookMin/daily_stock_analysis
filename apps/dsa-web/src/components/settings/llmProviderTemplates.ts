@@ -375,12 +375,90 @@ const EN_OFFICIAL_SOURCE_LABELS: Record<string, string> = {
   'x6.ai 模型列表': 'x6.ai Model List',
 };
 
+const KO_CAPABILITY_LABELS: Record<LLMProviderCapability, { label: string; hint: string }> = {
+  'openai-compatible': {
+    label: 'OpenAI 호환',
+    hint: 'Base URL은 OpenAI 호환 endpoint로 설정하며 /chat/completions를 덧붙이지 않습니다.',
+  },
+  aggregator: {
+    label: '통합 플랫폼',
+    hint: '모델 노출 범위, 라우팅, 가격은 계정 권한과 플랫폼 정책에 따라 달라질 수 있습니다.',
+  },
+  'official-api': {
+    label: '공식 API',
+    hint: '제공업체의 공식 프로토콜 또는 공식 호환 엔드포인트를 사용합니다.',
+  },
+  'model-discovery': {
+    label: '모델 조회 가능',
+    hint: '/models를 통해 모델 목록 조회를 시도할 수 있습니다. 실제 결과는 계정 권한과 API Key에 따라 다릅니다.',
+  },
+  vision: {
+    label: 'Vision 안내',
+    hint: '이 provider는 Vision 용도로 자주 쓰입니다. 실제 모델 기능은 계정과 모델 목록을 기준으로 합니다.',
+  },
+  'local-runtime': {
+    label: '로컬 실행',
+    hint: '현재 실행 환경에서 해당 로컬 서비스에 접근할 수 있어야 합니다.',
+  },
+};
+
+const KO_TEMPLATE_LABELS: Record<string, string> = {
+  modelflare: 'Modelflare (통합 플랫폼)',
+  x6ai: 'x6.ai (통합 플랫폼)',
+  deepseek: 'DeepSeek 공식',
+  dashscope: 'Qwen (DashScope)',
+  zhipu: 'Zhipu GLM',
+  moonshot: 'Moonshot (Kimi)',
+  minimax: 'MiniMax 공식',
+  volcengine: 'Volcengine Ark (Doubao)',
+  siliconflow: 'SiliconFlow',
+  openrouter: 'OpenRouter',
+  requesty: 'Requesty',
+  gemini: 'Gemini 공식',
+  anthropic: 'Anthropic 공식',
+  openai: 'OpenAI 공식',
+  ollama: 'Ollama (로컬)',
+  aihubmix: 'AIHubmix (통합 플랫폼)',
+  anspire: 'Anspire Open',
+  custom: '사용자 지정 채널',
+};
+
+const KO_TEMPLATE_CONFIG_HINTS: Record<string, string> = {
+  modelflare:
+    'API Key의 라우팅 그룹이 선택한 모델을 지원해야 합니다. 정확한 모델 ID는 Modelflare 콘솔 또는 "모델 가져오기" 결과로 확인하세요. Base URL을 비워 두면 기본 /v1 주소를 사용하며, 필요 시 덮어쓸 수 있고 /chat/completions는 덧붙이지 않습니다.',
+  x6ai: '"모델 가져오기"로 계정에서 사용 가능한 모델 ID를 조회한 뒤 모델을 선택하고 연결을 테스트하세요. 실제 기능과 가격은 x6.ai 콘솔을 기준으로 합니다.',
+  deepseek:
+    '현재 공식 모델명 deepseek-flash 사용을 권장합니다(deepseek-v4-pro와 함께 사용 가능). 기존 이름 deepseek-v4-flash는 지원 종료되었으며 호환 별칭으로 임시 전달만 됩니다.',
+  volcengine: '온라인 추론 endpoint / region과 Coding Plan 전용 엔드포인트를 혼용하지 마세요.',
+  siliconflow: '모델 목록과 모델 노출 범위는 계정 권한과 API Key에 따라 다릅니다.',
+  openrouter: '모델 목록과 모델 노출 범위는 계정 권한과 API Key에 따라 다릅니다.',
+  requesty: '모델 목록과 모델 노출 범위는 계정 권한과 API Key에 따라 다릅니다. EU 리전은 Base URL을 https://router.eu.requesty.ai/v1로 변경하세요.',
+  ollama: '로컬 머신, Docker 또는 self-hosted runner에서 Ollama 서비스에 접근할 수 있어야 합니다.',
+  anspire:
+    '동일한 ANSPIRE_API_KEYS를 검색 채널과 LLM 채널에 함께 사용할 수 있습니다. 아래 모델과 게이트웨이는 설정 예시이며, 실제 사용 가능 여부는 계정 권한과 콘솔을 기준으로 확인하세요. 먼저 "연결 테스트"를 눌러 확인하는 것을 권장합니다.',
+};
+
+const KO_TEMPLATE_REGISTRATION_LABELS: Record<string, string> = {
+  modelflare: 'Modelflare 가입',
+  x6ai: 'x6.ai 가입',
+};
+
+const KO_OFFICIAL_SOURCE_LABELS: Record<string, string> = {
+  'Modelflare 专属注册': 'Modelflare 전용 가입',
+  'x6.ai 专属注册': 'x6.ai 전용 가입',
+  'x6.ai API 文档': 'x6.ai API 문서',
+  'x6.ai 模型列表': 'x6.ai 모델 목록',
+};
+
 export function getProviderCapabilityMeta(
   capability: LLMProviderCapability,
   language: UiLanguage,
 ): { label: string; hint: string } {
   if (language === 'en') {
     return EN_CAPABILITY_LABELS[capability] ?? LLM_PROVIDER_CAPABILITY_LABELS[capability];
+  }
+  if (language === 'ko') {
+    return KO_CAPABILITY_LABELS[capability] ?? EN_CAPABILITY_LABELS[capability] ?? LLM_PROVIDER_CAPABILITY_LABELS[capability];
   }
   return LLM_PROVIDER_CAPABILITY_LABELS[capability];
 }
@@ -391,6 +469,9 @@ export function getProviderTemplateLabel(
 ): string {
   if (language === 'en') {
     return EN_TEMPLATE_LABELS[template.channelId] ?? template.label;
+  }
+  if (language === 'ko') {
+    return KO_TEMPLATE_LABELS[template.channelId] ?? EN_TEMPLATE_LABELS[template.channelId] ?? template.label;
   }
   return template.label;
 }
@@ -404,6 +485,11 @@ export function getProviderTemplateConfigHint(
   }
   if (language === 'en') {
     return EN_TEMPLATE_CONFIG_HINTS[template.channelId] ?? template.configHint;
+  }
+  if (language === 'ko') {
+    return KO_TEMPLATE_CONFIG_HINTS[template.channelId]
+      ?? EN_TEMPLATE_CONFIG_HINTS[template.channelId]
+      ?? template.configHint;
   }
   return template.configHint;
 }
@@ -421,6 +507,14 @@ export function getProviderTemplateRegistration(
       label: EN_TEMPLATE_REGISTRATION_LABELS[template.channelId] ?? template.registration.label,
     };
   }
+  if (language === 'ko') {
+    return {
+      ...template.registration,
+      label: KO_TEMPLATE_REGISTRATION_LABELS[template.channelId]
+        ?? EN_TEMPLATE_REGISTRATION_LABELS[template.channelId]
+        ?? template.registration.label,
+    };
+  }
   return template.registration;
 }
 
@@ -432,6 +526,12 @@ export function getProviderTemplateOfficialSources(
     return template.officialSources.map((source) => ({
       ...source,
       label: EN_OFFICIAL_SOURCE_LABELS[source.label] ?? source.label,
+    }));
+  }
+  if (language === 'ko') {
+    return template.officialSources.map((source) => ({
+      ...source,
+      label: KO_OFFICIAL_SOURCE_LABELS[source.label] ?? EN_OFFICIAL_SOURCE_LABELS[source.label] ?? source.label,
     }));
   }
   return template.officialSources;

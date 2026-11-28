@@ -8,6 +8,7 @@ import {
   type ParsedApiError,
 } from '../api/error';
 import { authApi } from '../api/auth';
+import { pickText } from '../i18n/pickText';
 import { useStockPoolStore } from '../stores';
 
 type AuthContextValue = {
@@ -35,10 +36,13 @@ function extractLoginError(err: unknown): ParsedApiError {
   if (parsed.status === 429) {
     return createLocalizedParsedApiError((language) => {
       const localized = localizeParsedApiError(parsed, language);
-      const isEnglish = language === 'en';
       return createParsedApiError({
-        title: isEnglish ? 'Too many login attempts' : '登录尝试过于频繁',
-        message: isEnglish ? 'Too many attempts. Please try again later.' : '尝试次数过多，请稍后再试。',
+        title: pickText(language, { zh: '登录尝试过于频繁', en: 'Too many login attempts', ko: '로그인 시도 횟수 초과' }),
+        message: pickText(language, {
+          zh: '尝试次数过多，请稍后再试。',
+          en: 'Too many attempts. Please try again later.',
+          ko: '시도 횟수가 너무 많습니다. 잠시 후 다시 시도하세요.',
+        }),
         rawMessage: localized.rawMessage,
         status: localized.status,
         category: localized.category,

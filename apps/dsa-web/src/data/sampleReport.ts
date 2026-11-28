@@ -2,6 +2,44 @@ import type { AnalysisReport } from '../types/analysis';
 import type { UiLanguage } from '../i18n/uiText';
 
 export function getSampleAnalysisReport(language: UiLanguage): AnalysisReport {
+  if (language === 'ko') {
+    return {
+      meta: {
+        queryId: 'sample-demo',
+        stockCode: 'AAPL',
+        stockName: 'Apple Inc. (샘플)',
+        reportType: 'detailed',
+        reportLanguage: 'ko',
+        createdAt: '2026-11-20T08:00:00Z',
+        currentPrice: 228.45,
+        changePct: 1.42,
+        assetType: 'stock',
+      },
+      summary: {
+        analysisSummary:
+          '샘플 리포트 미리보기(데모 데이터): 단기 이동평균선 위에서 추세가 우호적으로 유지되고 거래량도 균형적입니다. 돌파 추격보다는 지지선 부근 눌림목을 기다리는 것이 좋습니다.',
+        operationAdvice: '관망 / 눌림목에서 분할 매수',
+        action: 'watch',
+        actionLabel: '관망 (샘플)',
+        trendPrediction: '주요 지지선 위에서 우호적인 횡보',
+        sentimentScore: 68,
+        sentimentLabel: '중립',
+      },
+      strategy: {
+        idealBuy: '$221.50',
+        secondaryBuy: '$216.00',
+        stopLoss: '$210.00',
+        takeProfit: '$242.00',
+      },
+      details: {
+        belongBoards: [
+          { name: '소비자 기술 (데모)', type: 'industry' },
+          { name: '온디바이스 AI (데모)', type: 'concept' },
+        ],
+      },
+    };
+  }
+
   if (language === 'en') {
     return {
       meta: {
